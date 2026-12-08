@@ -1,0 +1,41 @@
+{
+  "name": "TraceBack — Lost & Found",
+  "short_name": "TraceBack",
+  "description": "Privacy-first lost & found with explainable matching, secret-signal ownership verification, QR return tags and a dual-confirmation handover protocol.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F7F9FC",
+  "theme_color": "#0B1220",
+  "categories": ["utilities", "lifestyle"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Report a found item",
+      "short_name": "Report found",
+      "url": "/report/found",
+      "description": "Log an item you found so its owner can be matched to it."
+    },
+    {
+      "name": "Report a lost item",
+      "short_name": "Report lost",
+      "url": "/report/lost",
+      "description": "Post a description of what you lost."
+    },
+    {
+      "name": "Browse reports",
+      "short_name": "Browse",
+      "url": "/browse",
+      "description": "Search active lost and found reports."
+    }
+  ]
+}
