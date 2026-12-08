@@ -1,0 +1,26 @@
+{
+  "name": "traceback",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TraceBack - A privacy-first, AI-matched lost & found platform with secure ownership verification and QR return tags.",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c cyan,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w server && npm run build -w client",
+    "start": "npm run start -w server",
+    "test": "npm run test -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "migrate": "npm run migrate -w server",
+    "seed": "npm run seed -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  },
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "license": "MIT"
+}
