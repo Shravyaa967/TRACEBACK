@@ -13,7 +13,7 @@ macOS/Linux equivalent where it differs.
 
 ## 1. Create the repository and make the first commits
 
-Run from the project root (`C:\Users\shrav\OneDrive\Documents\project`).
+Run from the project root (the folder that contains `package.json`).
 
 ```powershell
 # 1. Initialise (skip if .git already exists)
@@ -74,13 +74,13 @@ git status          # should report "nothing to commit"
 
 ```powershell
 gh auth login                       # follow the prompts once
-gh repo create traceback-lost-and-found --public --source=. --remote=origin --push
+gh repo create TRACEBACK --public --source=. --remote=origin --push
 ```
 
 ### Option B — plain git + a new empty repo
 
 1. Create the repository in the browser: <https://github.com/new>
-   - **Repository name:** `traceback-lost-and-found`
+   - **Repository name:** `TRACEBACK`
    - **Visibility:** Public (needed for the free Vercel/Render tiers)
    - **Do NOT** initialise with README, .gitignore or licence — the local repo
      already has history, and merging unrelated histories is avoidable work.
@@ -88,7 +88,7 @@ gh repo create traceback-lost-and-found --public --source=. --remote=origin --pu
 2. Then push:
 
 ```powershell
-git remote add origin https://github.com/<your-username>/traceback-lost-and-found.git
+git remote add origin https://github.com/Shravyaa967/TRACEBACK.git
 git branch -M main
 git push -u origin main
 ```
@@ -96,7 +96,7 @@ git push -u origin main
 If you use the SSH remote instead:
 
 ```powershell
-git remote add origin git@github.com:<your-username>/traceback-lost-and-found.git
+git remote add origin git@github.com:Shravyaa967/TRACEBACK.git
 git push -u origin main
 ```
 
@@ -151,7 +151,7 @@ safe and applies only new files.
 ## 4. Backend — Render
 
 1. Sign up at <https://render.com> → **New → Web Service**.
-2. **Connect a repository** → pick `traceback-lost-and-found`.
+2. **Connect a repository** → pick `TRACEBACK`.
 3. Fill in:
 
 | Field | Value |
@@ -200,7 +200,7 @@ it and Render restarts the service.
 ## 5. Frontend — Vercel
 
 1. Sign up at <https://vercel.com> with the same GitHub account.
-2. **Add New → Project** → import `traceback-lost-and-found`.
+2. **Add New → Project** → import `TRACEBACK`.
 3. Vercel detects a monorepo; set:
 
 | Field | Value |
@@ -247,22 +247,12 @@ to proxy API calls.
 
 ## 6. Screenshots
 
-Capture these from the real running app (browser dev tools → command menu →
-"Capture screenshot" or `Ctrl+Shift+S` in Firefox), save into `screenshots/`
-and commit them:
-
-| File | Page |
-|---|---|
-| `01-landing.png` | `/` |
-| `02-browse.png` | `/browse` with filters applied |
-| `03-match-explanation.png` | `/matches/:id` showing the per-signal breakdown |
-| `04-verification-challenge.png` | a claim's secret-signal challenge |
-| `05-handover-code.png` | the one-time handover code |
-| `06-qr-tag.png` | `/qr-tags` with a generated PNG |
-| `07-dashboard.png` | `/dashboard` |
-| `08-admin-analytics.png` | `/admin/analytics` |
-
-Reference them in the README as `![Browse](screenshots/02-browse.png)`.
+57 screenshots are already captured in `docs/screenshots/` (named
+`NN-page-name.png` in journey order). To add more: capture them from the real
+running app (browser dev tools → command menu → "Capture screenshot" or
+`Ctrl+Shift+S` in Firefox), save into `docs/screenshots/` with the next free
+number, and reference them in the README as
+`![Browse](docs/screenshots/03-browse-anonymous.png)`.
 
 ---
 
