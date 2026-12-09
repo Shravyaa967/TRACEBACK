@@ -13,6 +13,19 @@ import { writeAudit } from '../../lib/audit.js';
 import { notFound } from '../../lib/errors.js';
 import { notify } from '../notifications/notify.js';
 import { ENGINE_VERSION, scorePair, type Explanation, type ReportSignals } from './engine.js';
+import { createEmbeddingProvider, embeddingText, type EmbeddingProvider } from './embeddings.js';
+
+/**
+ * One embedder per process. The default implementation is pure and
+ * stateless, so sharing it is safe; a future networked backend would still
+ * be correct here, just with its own connection pooling.
+ */
+let embedder: EmbeddingProvider | null = null;
+
+function getEmbedder(): EmbeddingProvider {
+  if (!embedder) embedder = createEmbeddingProvider(env.EMBEDDING_PROVIDER);
+  return embedder;
+}
 
 /* ── Types ──────────────────────────────────────────────────────────────── */
 
@@ -225,7 +238,7 @@ const REPORT_COLUMNS = `
   id, owner_user_id, type, category_slug, title, description, distinctive,
   color, brand, latitude, longitude, occurred_at, place_label`;
 
-function toSignals(row: ReportRow, images: ImageRow[]): ReportSignals {
+function toSignals(row: ReportRow, images: ImageRow[], embedding?: number[] | null): ReportSignals {
   return {
     categorySlug: row.category_slug,
     title: row.title,
@@ -238,7 +251,13 @@ function toSignals(row: ReportRow, images: ImageRow[]): ReportSignals {
     longitude: row.longitude,
     occurredAt: row.occurred_at,
     images: images.map((img) => ({ ahash: img.ahash, dhash: img.dhash })),
+    embedding: embedding ?? null,
   };
+}
+
+/** The free-text fields the embedder sees for a report. Mirrors engine joinText. */
+function embeddingInput(row: ReportRow): string {
+  return embeddingText([row.title, row.description, row.distinctive]);
 }
 
 /* ── Recompute ──────────────────────────────────────────────────────────── */
@@ -296,14 +315,42 @@ export async function recomputeMatchesForReport(
   );
   const approvedClaimants = new Map(approvedRows.map((r) => [r.report_id, r.claimant_id]));
 
-  const sourceSignals = toSignals(source, imagesByReport.get(reportId) ?? []);
+  // Embed every report in this run once, up front. The default provider is
+  // pure and synchronous, so this is a single pass over the candidate set
+  // rather than a per-pair cost. A failure here must never block matching:
+  // the `semantic` signal simply drops out and the other signals carry on.
+  const embeddings = new Map<string, number[]>();
+  try {
+    const provider = getEmbedder();
+    const rows = [source, ...candidates];
+    const vectors = await provider.embedBatch(rows.map(embeddingInput));
+    rows.forEach((row, index) => {
+      const vector = vectors[index];
+      if (vector) embeddings.set(row.id, vector);
+    });
+  } catch {
+    // Fall through with an empty map: scoreSemantic drops the signal.
+  }
+  const embeddingFor = (id: string): number[] | null => embeddings.get(id) ?? null;
+
+  const sourceSignals = toSignals(
+    source,
+    imagesByReport.get(reportId) ?? [],
+    embeddingFor(reportId),
+  );
 
   const scored: ScoredCandidate[] = [];
   for (const candidate of candidates) {
     if (isExcludedPair(approvedClaimants, source.id, candidate.id)) continue;
     const result = scorePair({
-      lost: source.type === 'lost' ? sourceSignals : toSignals(candidate, imagesByReport.get(candidate.id) ?? []),
-      found: source.type === 'lost' ? toSignals(candidate, imagesByReport.get(candidate.id) ?? []) : sourceSignals,
+      lost:
+        source.type === 'lost'
+          ? sourceSignals
+          : toSignals(candidate, imagesByReport.get(candidate.id) ?? [], embeddingFor(candidate.id)),
+      found:
+        source.type === 'lost'
+          ? toSignals(candidate, imagesByReport.get(candidate.id) ?? [], embeddingFor(candidate.id))
+          : sourceSignals,
     });
     scored.push({ reportId: candidate.id, score: result.score });
   }
@@ -326,8 +373,8 @@ export async function recomputeMatchesForReport(
     const lostRow = orientation.lostId === source.id ? source : candidate;
     const foundRow = orientation.foundId === source.id ? source : candidate;
     const result = scorePair({
-      lost: toSignals(lostRow, imagesByReport.get(lostRow.id) ?? []),
-      found: toSignals(foundRow, imagesByReport.get(foundRow.id) ?? []),
+      lost: toSignals(lostRow, imagesByReport.get(lostRow.id) ?? [], embeddingFor(lostRow.id)),
+      found: toSignals(foundRow, imagesByReport.get(foundRow.id) ?? [], embeddingFor(foundRow.id)),
     });
     pairs.push({
       lostId: lostRow.id,

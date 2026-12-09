@@ -12,7 +12,7 @@ all in one product.
 1. **Built a full-stack lost & found platform (React 19 + Vite + Express 5 + PostgreSQL 18) with
    end-to-end ownership verification:** real JWT session handling, secret-signal challenges
    (3 attempts / 72 h, ≥50 % distinct answers to pass), risk scoring, holder decision,
-   admin override and dispute flow — 135 integration tests + 153 end-to-end checks passing.
+   admin override and dispute flow — 167 integration tests + 153 end-to-end checks passing.
 2. **Implemented a deterministic matching engine** with pluggable embedding provider interface and
    perceptual image hashing (aHash/DHash via `sharp`), producing explainable match scores and
    feedback loops — recovering the full publish → match → claim → handover journey in tests.
@@ -37,7 +37,7 @@ all in one product.
 > the ranking. Anonymous browsing, masked chat, reputation and admin moderation complete the loop.
 >
 > The backend is Node/Express with PostgreSQL, the matching engine is pluggable, and the whole
-> lifecycle is covered by 135 tests and a 153-check end-to-end suite. The goal: make lost items
+> lifecycle is covered by 167 tests and a 153-check end-to-end suite. The goal: make lost items
 > findable, verifiable and returned — without exposing who you are while you're looking."
 
 ## 4. Keywords for the resume

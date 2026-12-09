@@ -256,10 +256,11 @@ export default function HowItWorksPage() {
             </div>
 
             <p>
-              Three further signals — keywords (a precision/recall score over normalised tokens),
-              colour (with synonym groups, so navy still matches blue) and brand (exact after
-              normalisation, or a fuzzy match at 0.85 similarity or above) — carry their own weights
-              and appear in every breakdown the app shows.
+              Four further signals — keywords (a precision/recall score over normalised tokens),
+              semantic (cosine similarity over text embeddings), colour (with synonym groups, so
+              navy still matches blue) and brand (exact after normalisation, or a fuzzy match at
+              0.85 similarity or above) — carry their own weights and appear in every breakdown the
+              app shows.
             </p>
             <p>
               If a signal is missing on both sides its weight is redistributed across the rest, and
@@ -276,7 +277,7 @@ export default function HowItWorksPage() {
             <div className="card p-5 shadow-lift">
               <div className="flex items-center justify-between">
                 <span className="badge badge-signal">Possible match</span>
-                <span className="text-xs text-haze-400">traceback-matcher/1.0.0</span>
+                <span className="text-xs text-haze-400">traceback-matcher/1.1.0</span>
               </div>
 
               <div className="mt-4 flex items-center gap-4">
@@ -312,10 +313,10 @@ export default function HowItWorksPage() {
                 <p className="text-xs font-semibold text-ink-800">Where 87 comes from</p>
                 <p className="mt-1 text-xs leading-relaxed text-haze-600">
                   The five rows above contribute {exampleTotal} points (18 + 22 + 11 + 6 + 8). The
-                  three signals this excerpt does not show — keywords, colour and brand — account
-                  for the remaining {87 - exampleTotal}, giving the total of 87. The full breakdown
-                  inside the app lists every signal, its weight, its raw score and a note, so the
-                  arithmetic can be checked line by line.
+                  four signals this excerpt does not show — keywords, semantic, colour and brand —
+                  account for the remaining {87 - exampleTotal}, giving the total of 87. The full
+                  breakdown inside the app lists every signal, its weight, its raw score and a note,
+                  so the arithmetic can be checked line by line.
                 </p>
               </div>
             </div>

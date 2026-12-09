@@ -54,6 +54,12 @@ const schema = z.object({
   MATCH_THRESHOLD: z.coerce.number().min(0).max(100).default(55),
   MATCH_TOP_K: z.coerce.number().int().min(1).max(200).default(20),
 
+  /**
+   * Which text embedder feeds the engine's `semantic` signal. Unknown values
+   * fall back to the built-in provider rather than failing startup.
+   */
+  EMBEDDING_PROVIDER: z.string().optional().default('feature-hash'),
+
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
   RATE_LIMIT_GENERAL: z.coerce.number().int().positive().default(300),
   RATE_LIMIT_AUTH: z.coerce.number().int().positive().default(20),

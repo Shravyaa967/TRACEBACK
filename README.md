@@ -14,10 +14,10 @@
 [![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-13%2B-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9%20strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Tests](https://img.shields.io/badge/tests-135%20passing-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-167%20passing-brightgreen)](#testing)
 [![E2E](https://img.shields.io/badge/E2E-153%20checks-2ea44f)](#testing)
 
-**135** unit &amp; integration tests &nbsp;•&nbsp; **153** end-to-end checks &nbsp;•&nbsp; **100+** cited research sources &nbsp;•&nbsp; **8** novelty systems
+**167** unit &amp; integration tests &nbsp;•&nbsp; **153** end-to-end checks &nbsp;•&nbsp; **100+** cited research sources &nbsp;•&nbsp; **8** novelty systems
 
 </div>
 
@@ -88,7 +88,7 @@ Eight systems that a typical lost & found app does not have:
 
 | # | Novelty system | What it does |
 |---|---|---|
-| 1 | **Explainable recovery match engine** | Deterministic, weighted multi-signal scoring (category, colour, brand, keywords, location, time window, distinctive features) — every score ships with a human-readable explanation. No random numbers, no fake "AI". A pluggable `EmbeddingProvider` interface is ready for real image/text embeddings later. |
+| 1 | **Explainable recovery match engine** | Deterministic, weighted **nine-signal** scoring (category, text, keywords, semantic embedding, colour, brand, location, time window, perceptual image) — every score ships with a human-readable explanation. No random numbers, no fake "AI". The `semantic` signal runs cosine similarity over vectors from a pluggable `EmbeddingProvider`; the built-in `feature-hash` embedder is deterministic and dependency-free, and a CLIP/pgvector backend can be selected with `EMBEDDING_PROVIDER` without touching the engine. |
 | 2 | **Secret-signal ownership verification** | The finder records confidential identifying details that are **never shown publicly**; claimants answer verification questions against HMAC-SHA256-hashed answers, with attempt limits, a 72-hour window, fraud scoring and review fallback. |
 | 3 | **QR Return Tags** | Printable tags with a short code: a finder scans and starts the return process **without an app, without seeing the owner's identity or phone number**. |
 | 4 | **Anonymous masked chat** | Finder and claimant communicate privately; contact details stay locked until the handover completes. |
@@ -357,7 +357,7 @@ Full annotated list: [`.env.example`](.env.example). Key values:
 
 ```bash
 npm run typecheck          # strict TypeScript — server + client
-npm run test               # 135 unit & integration tests (Vitest + real PostgreSQL)
+npm run test               # 167 unit & integration tests (Vitest + real PostgreSQL)
 node server/scripts/smoke.mjs   # 153-check end-to-end suite against the running API
 ```
 
@@ -368,7 +368,7 @@ auth — covering the full journey:
 > verification → messaging → QR → decision → handover OTP → both confirmations → RECOVERED →
 > admin moderation → rate limiting
 
-Latest local run: **135/135 unit+integration passed**, **ALL PASS — 153 E2E checks**.
+Latest local run: **167/167 unit+integration passed**, **ALL PASS — 153 E2E checks**.
 
 ---
 
@@ -452,10 +452,12 @@ post-deploy verification: **[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)**.
 Being straight about what is and is not there today:
 
 1. **Matching is a deterministic baseline, not deep learning.** It scores structured signals and
-   explains every point. The `EmbeddingProvider` interface is implemented and tested so real
-   image/text embeddings (CLIP, sentence-transformers, pgvector) can be dropped in — but no model
-   weights are shipped, and nothing in the UI pretends otherwise.
-2. **Not yet deployed.** All verification (135 tests, 153 E2E checks) was run against the local
+   explains every point. The `semantic` signal uses a real, tested `EmbeddingProvider`
+   (`server/src/modules/matching/embeddings.ts`): the shipped `feature-hash` implementation turns
+   word tokens and character n-grams into a signed, L2-normalised vector — no model weights, no
+   API key, no randomness. A CLIP or sentence-transformers backend can be dropped in via
+   `EMBEDDING_PROVIDER` without changing the engine. Nothing in the UI pretends otherwise.
+2. **Not yet deployed.** All verification (167 tests, 153 E2E checks) was run against the local
    stack; no production URL is claimed.
 3. **Email defaults to the console driver.** SMTP is supported and configured via env, but the
    default setup prints emails to the server log.

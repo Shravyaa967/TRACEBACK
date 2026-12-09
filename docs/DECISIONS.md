@@ -43,7 +43,7 @@ hundreds of reports, not millions. A deep model would be unverifiable, would
 need training data we do not have, and could not explain itself to a claimant
 who disputes a suggestion.
 
-**Decision.** A deterministic scorer over eight signals with fixed, published
+**Decision.** A deterministic scorer over nine signals with fixed, published
 weights:
 
 | signal | weight |

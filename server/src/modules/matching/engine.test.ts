@@ -7,6 +7,7 @@ import {
   type ReportSignals,
   type ScoreResult,
 } from './engine.js';
+import { FeatureHashEmbeddingProvider } from './embeddings.js';
 
 const FULL_IDENTICAL: ReportSignals = {
   categorySlug: 'electronics-headphones',
@@ -81,9 +82,17 @@ describe('scorePair — core contract', () => {
     const result = scorePair({ lost: sparse, found: { ...sparse } });
     expectFiniteResult(result);
     expect(result.score).toBeGreaterThanOrEqual(90);
-    // Missing signals must be dropped, not scored as zero.
+    // Missing signals must be dropped, not scored as zero. `semantic` joins
+    // the set here because neither side was given an embedding (CHG-010).
     const dropped = result.breakdown.filter((e) => e.weight === 0);
-    expect(dropped.map((e) => e.signal).sort()).toEqual(['brand', 'category', 'image', 'location', 'time']);
+    expect(dropped.map((e) => e.signal).sort()).toEqual([
+      'brand',
+      'category',
+      'image',
+      'location',
+      'semantic',
+      'time',
+    ]);
   });
 
   it('DEFAULT_WEIGHTS sums to exactly 1', () => {
@@ -259,5 +268,112 @@ describe('scorePair — missing image never penalises', () => {
     expect(result.breakdown.find((e) => e.signal === 'image')?.weight).toBe(0);
     // Everything else matches exactly, so the score stays at the ceiling.
     expect(result.score).toBeGreaterThanOrEqual(90);
+  });
+});
+
+describe('scorePair — semantic embedding signal (CHG-010)', () => {
+  const provider = new FeatureHashEmbeddingProvider();
+
+  const base: ReportSignals = {
+    categorySlug: 'electronics-headphones',
+    title: 'Black Sony WH-1000XM4 headphones',
+    description: 'Noise cancelling over-ear headphones with a small scratch on the left cup.',
+    distinctive: 'Scratch near the hinge and a blue sticker underneath.',
+    color: 'Black',
+    brand: 'Sony',
+    placeLabel: 'Central Library',
+    latitude: 12.9716,
+    longitude: 77.5946,
+    occurredAt: '2026-11-20T10:00:00.000Z',
+    images: [{ ahash: 'a1b2c3d4e5f60718', dhash: '1122334455667788' }],
+  };
+
+  const embed = (text: string): number[] => provider.embedSync(text);
+
+  it('appears in the breakdown with a positive weight', () => {
+    const result = scorePair({
+      lost: { ...base, embedding: embed('black sony headphones') },
+      found: { ...base, embedding: embed('black sony headphones') },
+    });
+    expectFiniteResult(result);
+    const entry = result.breakdown.find((e) => e.signal === 'semantic');
+    expect(entry).toBeDefined();
+    expect(entry?.weight).toBeGreaterThan(0);
+    expect(entry?.raw).toBeGreaterThan(0);
+  });
+
+  it('is dropped (weight 0) when neither side carries an embedding', () => {
+    const result = scorePair({ lost: base, found: { ...base } });
+    const entry = result.breakdown.find((e) => e.signal === 'semantic');
+    expect(entry?.weight).toBe(0);
+    expect(entry?.raw).toBe(0);
+    expect(entry?.note).toContain('dropped');
+  });
+
+  it('scores 0 but stays available when only one side carries an embedding', () => {
+    // Matches the engine-wide convention: one-sided data is kept (weight > 0,
+    // raw 0) so it cannot inflate the score, while both-absent drops it.
+    const result = scorePair({
+      lost: { ...base, embedding: embed('black sony headphones') },
+      found: base,
+    });
+    const entry = result.breakdown.find((e) => e.signal === 'semantic');
+    expect(entry?.weight).toBeGreaterThan(0);
+    expect(entry?.raw).toBe(0);
+    expect(entry?.note).toContain('only one report');
+  });
+
+  it('is dropped rather than zeroed when vector widths disagree', () => {
+    const narrow = new FeatureHashEmbeddingProvider({ dimension: 32 });
+    const result = scorePair({
+      lost: { ...base, embedding: embed('black sony headphones') },
+      found: { ...base, embedding: narrow.embedSync('black sony headphones') },
+    });
+    expectFiniteResult(result);
+    const entry = result.breakdown.find((e) => e.signal === 'semantic');
+    expect(entry?.weight).toBe(0);
+    expect(entry?.note).toContain('not comparable');
+  });
+
+  it('scores similar text above unrelated text, holding all else equal', () => {
+    const similar = scorePair({
+      lost: { ...base, embedding: embed('black sony noise cancelling headphones') },
+      found: { ...base, embedding: embed('black sony headphones scratch on cup') },
+    });
+    const unrelated = scorePair({
+      lost: { ...base, embedding: embed('black sony noise cancelling headphones') },
+      found: { ...base, embedding: embed('torn paper receipt cafeteria entrance') },
+    });
+    const rawOf = (r: ScoreResult): number => r.breakdown.find((e) => e.signal === 'semantic')?.raw ?? -1;
+    expect(rawOf(similar)).toBeGreaterThan(rawOf(unrelated));
+    expect(similar.score).toBeGreaterThan(unrelated.score);
+  });
+
+  it('never lets an anti-correlated vector earn credit', () => {
+    const vector = embed('black sony headphones');
+    const negated = vector.map((v) => -v);
+    const result = scorePair({
+      lost: { ...base, embedding: vector },
+      found: { ...base, embedding: negated },
+    });
+    expect(result.breakdown.find((e) => e.signal === 'semantic')?.raw).toBe(0);
+  });
+
+  it('keeps contributions summing to the score with the signal active', () => {
+    const result = scorePair({
+      lost: { ...base, embedding: embed('black sony headphones') },
+      found: { ...base, embedding: embed('black sony headphones') },
+    });
+    const sum = result.breakdown.reduce((acc, e) => acc + e.contribution, 0);
+    expect(Math.abs(sum - result.score)).toBeLessThanOrEqual(1);
+    expect(result.breakdown.map((e) => e.signal)).toEqual([...SIGNAL_ORDER]);
+  });
+
+  it('stays deterministic with embeddings present', () => {
+    const input = {
+      lost: { ...base, embedding: embed('black sony headphones') },
+      found: { ...base, embedding: embed('red umbrella bus 42') },
+    };
+    expect(scorePair(input)).toEqual(scorePair(input));
   });
 });

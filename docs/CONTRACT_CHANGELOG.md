@@ -171,3 +171,56 @@ owner: { id?, displayName, reputation, reputationGrade }
 `id` (the raw UUID) remains owner/staff-only, exactly as before. Privacy-wise
 this is a small improvement: an anonymous viewer sees only a display name.
 `client/src/lib/types.ts` `ReportOwner` drops the field to match.
+
+---
+
+## 2026-12-09 — CHG-010 · `semantic` signal + real `EmbeddingProvider`
+
+**Raised by:** documentation audit · **Resolved by:** lead · **Applies to:** Agent B
+
+`README.md` claimed the `EmbeddingProvider` interface "is implemented and
+tested", but no such symbol existed anywhere in `server/src`. The claim was
+false and had to become true rather than be softened.
+
+**Resolution:**
+
+1. New file `server/src/modules/matching/embeddings.ts` exports
+   ```ts
+   interface EmbeddingProvider {
+     readonly name: string;
+     readonly dimension: number;
+     embed(text: string): Promise<number[]>;
+     embedBatch(texts: string[]): Promise<number[][]>;
+   }
+   ```
+   plus `cosineSimilarity`, `createEmbeddingProvider(name?)`, and the shipped
+   `FeatureHashEmbeddingProvider` — a deterministic feature-hashing embedder
+   (stemmed word tokens + character n-grams 3–5, signed buckets, L2
+   normalised). No model weights, no API key, no randomness.
+
+2. `ReportSignals` gains `embedding?: number[] | null`. The engine never
+   calls a provider: `scorePair` stays synchronous and deterministic, and
+   scores the pre-computed vector it is handed.
+
+3. `SIGNAL_ORDER` and `DEFAULT_WEIGHTS` gain a ninth signal, `semantic`:
+   ```md
+   | signal     | weight | how computed |
+   |------------|-------:|-------------|
+   | `semantic` | 0.12   | cosine over the supplied embeddings, clamped at 0; dropped when either side lacks one |
+   ```
+   Raw contract weights therefore total 1.22 and are normalised exactly as
+   before, so `DEFAULT_WEIGHTS` still sums to 1.0. `image` remains last
+   because it absorbs the floating-point residual.
+
+4. **Availability rules match the engine's existing convention:** both sides
+   missing → dropped; one side missing → `available`, `raw = 0`; widths
+   disagree → dropped (incomparable is not the same as dissimilar).
+
+5. `ENGINE_VERSION` bumps to `traceback-matcher/1.1.0`. Existing
+   `matches.engine_version` rows are untouched and still render.
+
+6. `EMBEDDING_PROVIDER` added to env (default `feature-hash`). An unknown
+   value falls back to the default instead of failing startup.
+
+No stored score changes unless an embedding is supplied; a report with no
+embedding behaves exactly as it did under 1.0.0.

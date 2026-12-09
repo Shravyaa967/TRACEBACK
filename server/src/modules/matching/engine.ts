@@ -25,13 +25,15 @@ import {
   tokenize,
 } from './tokenizer.js';
 import { hasCoordinates, haversineKm, locationScoreForDistance } from './geo.js';
+import { cosineSimilarity } from './embeddings.js';
 
-export const ENGINE_VERSION = 'traceback-matcher/1.0.0';
+export const ENGINE_VERSION = 'traceback-matcher/1.1.0';
 
 export type SignalName =
   | 'category'
   | 'text'
   | 'keywords'
+  | 'semantic'
   | 'color'
   | 'brand'
   | 'location'
@@ -42,6 +44,7 @@ export const SIGNAL_ORDER: readonly SignalName[] = [
   'category',
   'text',
   'keywords',
+  'semantic',
   'color',
   'brand',
   'location',
@@ -54,11 +57,16 @@ export const SIGNAL_ORDER: readonly SignalName[] = [
  * summing to 1.0, but the table actually sums to 1.10 — so they are divided
  * by their own total, preserving every relative importance while making
  * `DEFAULT_WEIGHTS` sum to exactly 1.0 (asserted in engine.test.ts).
+ *
+ * `semantic` was added by CHG-010 (see docs/CONTRACT_CHANGELOG.md): the
+ * contract table lists 0.12 for it, bringing the raw total to 1.22 before the
+ * same normalisation. `image` stays last because it absorbs the residual.
  */
 const CONTRACT_WEIGHTS: Record<SignalName, number> = {
   category: 0.18,
   text: 0.26,
   keywords: 0.12,
+  semantic: 0.12,
   color: 0.10,
   brand: 0.09,
   location: 0.15,
@@ -76,19 +84,20 @@ const PARTIAL_WEIGHT_SUM = SCALED_WEIGHTS.slice(0, SIGNAL_ORDER.length - 1)
 
 /**
  * Contract §4 default weights, normalised to sum to exactly 1.0.
- * The final weight absorbs any floating-point residual so a plain `.reduce`
- * addition over the object values yields precisely 1.
+ *
+ * Looked up by name rather than by array position so inserting a signal into
+ * `SIGNAL_ORDER` cannot silently shift another signal's weight. The final
+ * entry absorbs any floating-point residual so a plain `.reduce` addition
+ * over the object values yields precisely 1.
  */
-export const DEFAULT_WEIGHTS: Record<SignalName, number> = {
-  category: SCALED_WEIGHTS[0] as number,
-  text: SCALED_WEIGHTS[1] as number,
-  keywords: SCALED_WEIGHTS[2] as number,
-  color: SCALED_WEIGHTS[3] as number,
-  brand: SCALED_WEIGHTS[4] as number,
-  location: SCALED_WEIGHTS[5] as number,
-  time: SCALED_WEIGHTS[6] as number,
-  image: 1 - PARTIAL_WEIGHT_SUM,
-};
+const LAST_SIGNAL = SIGNAL_ORDER[SIGNAL_ORDER.length - 1] as SignalName;
+
+export const DEFAULT_WEIGHTS: Record<SignalName, number> = Object.fromEntries(
+  SIGNAL_ORDER.map((name, index) => [
+    name,
+    name === LAST_SIGNAL ? 1 - PARTIAL_WEIGHT_SUM : (SCALED_WEIGHTS[index] as number),
+  ]),
+) as Record<SignalName, number>;
 
 /** Perceptual hash pair of one image (64-bit hex strings). */
 export interface ImageHashSignal {
@@ -109,6 +118,12 @@ export interface ReportSignals {
   longitude?: number | null;
   occurredAt?: string | Date | null;
   images?: ImageHashSignal[] | null;
+  /**
+   * Pre-computed text embedding (see `embeddings.ts`). Supplied by the caller,
+   * never computed inside `scorePair`, so the engine stays synchronous and
+   * deterministic. Absent on either side drops the `semantic` signal.
+   */
+  embedding?: number[] | null;
 }
 
 export interface EngineConfig {
@@ -223,6 +238,32 @@ function scoreKeywords(lost: ReportSignals, found: ReportSignals): SignalOutcome
   }
   const raw = tokenSetF1(a, b);
   return { raw, note: `token-set F1 over ${a.length} vs ${b.length} unique tokens`, available: true };
+}
+
+function scoreSemantic(lost: ReportSignals, found: ReportSignals): SignalOutcome {
+  const a = lost.embedding;
+  const b = found.embedding;
+  const present = (v: number[] | null | undefined): boolean => Array.isArray(v) && v.length > 0;
+  if (!present(a) && !present(b)) {
+    return { raw: 0, note: 'no embedding on either report — dropped', available: false };
+  }
+  if (!present(a) || !present(b)) {
+    return { raw: 0, note: 'embedding present on only one report', available: true };
+  }
+  const similarity = cosineSimilarity(a as number[], b as number[]);
+  if (similarity === null) {
+    // Widths disagree (different providers) or a vector is degenerate: this is
+    // "cannot compare", not "no match", so the signal is dropped, not zeroed.
+    return { raw: 0, note: 'embeddings not comparable — dropped', available: false };
+  }
+  // Cosine runs [-1, 1]; clamping at 0 means an anti-correlated pair gains
+  // nothing rather than being rewarded with a mid-range score.
+  const raw = Math.max(0, similarity);
+  return {
+    raw: round4(raw),
+    note: `cosine similarity ${similarity.toFixed(3)} over ${(a as number[]).length}-d embedding`,
+    available: true,
+  };
 }
 
 function scoreColor(lost: ReportSignals, found: ReportSignals): SignalOutcome {
@@ -383,6 +424,7 @@ export function scorePair(input: ScoreInput): ScoreResult {
     category: scoreCategory(lost, found),
     text: scoreText(lost, found, cfg),
     keywords: scoreKeywords(lost, found),
+    semantic: scoreSemantic(lost, found),
     color: scoreColor(lost, found),
     brand: scoreBrand(lost, found),
     location: scoreLocation(lost, found),

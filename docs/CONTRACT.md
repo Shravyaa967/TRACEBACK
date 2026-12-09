@@ -314,6 +314,7 @@ Signals and default weights (must sum to 1.0, exported as `DEFAULT_WEIGHTS`):
 | `category`   | 0.18   | 1.0 exact slug, 0.5 same parent, 0 otherwise |
 | `text`       | 0.26   | BM25-style lexical similarity over title+description+distinctive (implement your own tokenizer/IDF — no external index) |
 | `keywords`   | 0.12   | token-set F1 (precision/recall over normalised tokens) |
+| `semantic`   | 0.12   | cosine over caller-supplied embeddings (`ReportSignals.embedding`), clamped at 0; dropped when either side has none or widths disagree — added by CHG-010 |
 | `color`      | 0.10   | exact 1.0 / synonym-group 0.7 (e.g. navy↔blue) / otherwise 0 |
 | `brand`      | 0.09   | normalised equality or fuzzy (Levenshtein ratio ≥ 0.85) |
 | `location`   | 0.15   | Haversine distance between the two reports: ≤1 km → 1.0, ≤5 km → 0.7, ≤20 km → 0.35, ≤100 km → 0.1, else 0 |
@@ -325,7 +326,13 @@ image must not be penalised (its `image` contribution is dropped and weights ren
 `ScoreResult.breakdown[]` must list **every** signal with `{signal, weight, raw, contribution, note}`
 where `contribution = weight × raw × 100` and `score = round(sum(contribution))`.
 `score` must be reproducible: calling twice with the same input returns the same number.
-`engineVersion` is a constant like `traceback-matcher/1.0.0`.
+`engineVersion` is a constant like `traceback-matcher/1.1.0`.
+
+The table's raw weights total 1.22 and are divided by their own sum at load
+time, so the exported `DEFAULT_WEIGHTS` sums to exactly 1.0 while every
+relative importance is preserved. `scorePair` must stay synchronous and
+deterministic: embeddings are produced by an `EmbeddingProvider`
+(`embeddings.ts`, CHG-010) *before* scoring, never inside it.
 
 Unit tests must cover: identical reports → ≥ 90; completely disjoint reports → ≤ 15;
 missing fields; distance/time decay monotonicity; weights sum to 1; no NaN/undefined.

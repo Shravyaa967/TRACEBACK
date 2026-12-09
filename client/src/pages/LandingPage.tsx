@@ -195,7 +195,7 @@ export default function LandingPage() {
             <div className="card mx-auto max-w-md p-5 shadow-lift">
               <div className="flex items-center justify-between">
                 <span className="badge badge-signal">Possible match</span>
-                <span className="text-xs text-haze-400">traceback-matcher/1.0.0</span>
+                <span className="text-xs text-haze-400">traceback-matcher/1.1.0</span>
               </div>
 
               <div className="mt-4 flex items-center gap-4">

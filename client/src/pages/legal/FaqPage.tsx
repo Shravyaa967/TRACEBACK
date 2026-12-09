@@ -87,9 +87,10 @@ export default function FaqPage() {
           <>
             <p>
               It is a deterministic scoring engine, not a language model. When a found item is
-              published, it is compared against open lost reports on eight signals: category,
-              wording, keywords, colour, brand, location, time and image similarity. Each signal
-              has a fixed weight, produces a raw 0–1 value, and contributes{' '}
+              published, it is compared against open lost reports on nine signals: category,
+              wording, keywords, semantic embedding similarity, colour, brand, location, time and
+              image similarity. Each signal has a fixed weight, produces a raw 0–1 value, and
+              contributes{' '}
               <code className="rounded bg-haze-100 px-1 py-0.5 text-xs">weight × raw</code> points.
             </p>
             <p>
