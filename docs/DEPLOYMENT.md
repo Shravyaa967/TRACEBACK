@@ -111,8 +111,7 @@ git push -u origin main
 | **Releases** | create `v1.0.0` once the demo is up |
 | **README** | the root `README.md` renders automatically — check badges resolve |
 
-Add a `screenshots/` folder to the repo root with real captured images
-(see §6) and reference them from the README.
+Add new captures to `docs/screenshots/` (see §6) and reference them from the README.
 
 ---
 

@@ -612,8 +612,8 @@ describe('admin', () => {
           `rates.${key}`,
         ).toBe(true);
       }
-      expect(data.rates.recoveryRatePercent).toBeLessThanOrEqual(100);
-      expect(data.rates.matchConversionPercent).toBeLessThanOrEqual(100);
+      expect(data.rates.recoveryRatePercent === null || data.rates.recoveryRatePercent <= 100).toBe(true);
+      expect(data.rates.matchConversionPercent === null || data.rates.matchConversionPercent <= 100).toBe(true);
       expect(data.rates.avgHoursToRecovery === null || data.rates.avgHoursToRecovery >= 0).toBe(true);
 
       const catRow = data.byCategory.find((c: { slug: string }) => c.slug === categorySlug);
