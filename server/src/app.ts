@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env } from './config/env.js';
+import { logger } from './lib/logger.js';
 import { attachUser } from './http/auth.js';
 import { errorHandler, notFoundHandler } from './http/http.js';
 import { generalLimiter, requireClientHeader } from './http/guards.js';
@@ -62,7 +63,13 @@ export function createApp(): Express {
         if (!origin) return cb(null, true);
         const allowed = new Set([env.CLIENT_URL, env.API_BASE_URL]);
         if (allowed.has(origin)) return cb(null, true);
-        cb(new Error('Origin not allowed'));
+        // Omit the CORS headers and let the browser enforce the policy
+        // instead of turning a mismatched Origin into a 500: same-origin
+        // requests never need them, cross-site requests are blocked by the
+        // browser without them, and CSRF is separately handled by the
+        // X-Requested-With guard.
+        logger.warn('cors origin rejected', { origin, allowed: [...allowed] });
+        cb(null, false);
       },
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
