@@ -55,6 +55,16 @@ export function errorHandler(
     appError = new AppError(400, 'UPLOAD_ERROR', msg);
   } else {
     const message = err instanceof Error ? err.message : String(err);
+    // Record the real cause server-side even though the client-facing text is
+    // masked in production — otherwise a 500 is impossible to diagnose from
+    // the logs alone.
+    logger.error('unhandled error', {
+      path: req.originalUrl,
+      cause: message,
+      ...(err instanceof Error && err.stack
+        ? { stack: err.stack.split('\n').slice(0, 6).join('\n') }
+        : {}),
+    });
     appError = serverError(
       env.NODE_ENV === 'production' ? 'Something went wrong on our side. Please try again.' : message,
     );
