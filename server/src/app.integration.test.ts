@@ -163,6 +163,23 @@ describe('POST /api/v1/auth/login + session cookies', () => {
     const after = await a.get('/api/v1/auth/me').set(H);
     expect(after.status).toBe(401);
   });
+
+  it('rotates refresh tokens so the session survives access-token expiry', async () => {
+    // Regression: the rotation UPDATE once bound `expires_at` to a placeholder
+    // that held the session id, so every refresh failed with a 500. The test
+    // performs two rotations (the second proves the rotated cookie works too).
+    const a = await signIn(user.email, user.password);
+
+    const first = await a.post('/api/v1/auth/refresh').set(H);
+    expect(first.status).toBe(200);
+
+    const second = await a.post('/api/v1/auth/refresh').set(H);
+    expect(second.status).toBe(200);
+
+    const me = await a.get('/api/v1/auth/me').set(H);
+    expect(me.status).toBe(200);
+    expect(me.body.data.user.email).toBe(user.email);
+  });
 });
 
 describe('profile', () => {

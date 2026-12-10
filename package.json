@@ -15,7 +15,9 @@
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
     "lint": "eslint .",
     "migrate": "npm run migrate -w server",
-    "seed": "npm run seed -w server"
+    "seed": "npm run seed -w server",
+    "seed:taxonomy": "npm run seed:taxonomy -w server",
+    "boot": "npm run migrate && npm run seed:taxonomy && npm start"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

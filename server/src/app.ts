@@ -2,6 +2,9 @@ import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import { existsSync } from 'node:fs';
+import { join, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { env } from './config/env.js';
 import { attachUser } from './http/auth.js';
 import { errorHandler, notFoundHandler } from './http/http.js';
@@ -36,7 +39,12 @@ export function createApp(): Express {
           defaultSrc: ["'self'"],
           imgSrc: ["'self'", 'data:', 'blob:'],
           scriptSrc: ["'self'"],
-          styleSrc: ["'self'", "'unsafe-inline'"],
+          // Google Fonts is the one third-party origin the app loads (fonts
+          // are not private data). `font-src` also covers @font-face URLs;
+          // `style-src` must allow it too because the stylesheet itself comes
+          // from fonts.googleapis.com. Everything else stays same-origin only.
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://fonts.googleapis.com'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           connectSrc: ["'self'", env.CLIENT_URL, env.API_BASE_URL],
           frameAncestors: ["'none'"],
           objectSrc: ["'none'"],
@@ -107,6 +115,33 @@ export function createApp(): Express {
   // `/uploads/:filename` prefix; it is deliberately placed AFTER the security
   // middleware but BEFORE the API routers so nothing else can shadow it.
   app.use(uploadsRouter);
+
+  // Production: serve the built web client from the same origin as the API so
+  // the httpOnly session cookie stays first-party (no CORS, no cross-site
+  // cookie rules to get wrong). In development Vite serves the UI on :5173,
+  // so this block is inactive there.
+  const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
+  if (env.NODE_ENV === 'production' && existsSync(join(clientDist, 'index.html'))) {
+    app.use(
+      express.static(clientDist, {
+        setHeaders(res, filePath) {
+          // Vite fingerprints everything under /assets/, so those are immutable.
+          if (filePath.includes(`${sep}assets${sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'no-store');
+          }
+        },
+      }),
+    );
+    // SPA fallback: every remaining GET is a client route. API and health
+    // paths keep falling through to the JSON 404 handler below.
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+      if (req.path.startsWith('/api/') || req.path === '/health') return next();
+      res.sendFile(join(clientDist, 'index.html'));
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -12,7 +12,8 @@
     "migrate": "tsx src/db/migrate-cli.ts",
     "seed": "tsx src/db/seed.ts",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "seed:taxonomy": "tsx src/db/taxonomy-cli.ts"
   },
   "dependencies": {
     "@types/nodemailer": "^8.0.2",

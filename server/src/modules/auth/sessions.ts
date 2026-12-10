@@ -71,7 +71,7 @@ export async function rotateSession(
   await query(
     `UPDATE user_sessions
         SET refresh_hash = $1, expires_at = $2, ip_hash = $3, user_agent = $4
-      WHERE id = $2::uuid AND id = $5`,
+      WHERE id = $5::uuid`,
     [hashToken(next), new Date(Date.now() + maxAgeMs), ipHash, (userAgent ?? '').slice(0, 300), session.id],
   );
   return {
