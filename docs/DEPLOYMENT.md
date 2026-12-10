@@ -4,12 +4,6 @@ Exact commands, in order. Every one of these is copy-paste ready for
 **Windows PowerShell** (the shell this project was built on) and notes the
 macOS/Linux equivalent where it differs.
 
-> **Actual deployment:** this project is live at
-> [`https://traceback-vlkw.onrender.com`](https://traceback-vlkw.onrender.com) — one Render web
-> service (API + built client) and Render Postgres, deployed from `main` with the build/start
-> commands in section 4. The Vercel + Neon split below remains a valid alternative for a
-> two-service setup.
-
 > Nothing in this file has been run against your accounts — you must be signed
 > in to `git` and to your GitHub/Vercel/Render/Neon accounts yourself. That is
 > deliberate: pushing to or creating a repository under your identity requires

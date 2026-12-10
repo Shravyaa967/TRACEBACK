@@ -8,8 +8,6 @@
 
 **Lost something? Trace it back.** Prove what is yours — without exposing who you are — and get it back through a verified, auditable handover.
 
-**▶ Live demo: [traceback-vlkw.onrender.com](https://traceback-vlkw.onrender.com)** — hosted on Render (free tier: the service spins down after inactivity, so allow ~50 s for the first load).
-
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/Node-%E2%89%A520.11-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
@@ -423,9 +421,9 @@ traceback/
 
 ## Deployment
 
-**Live:** [**traceback-vlkw.onrender.com**](https://traceback-vlkw.onrender.com) — a single Render web service (Node) serving both the API and the built client, backed by Render Postgres. Build: `npm install && npm run build`; start: migrate → taxonomy seed → serve (`server/dist/index.js`); health check: `GET /health`.
-
-> Free-tier caveats, stated honestly: the web service **spins down after inactivity** (~50 s cold start on the first request) and the Postgres instance **expires on 2027-01-09** unless upgraded — the demo is ephemeral by design.
+**Not publicly deployed.** The project is intentionally not served as a live web app while it is
+under development — no production URL is claimed, and the Render service created during testing
+has been suspended.
 
 Step-by-step commands (Windows PowerShell + POSIX) for **Vercel** (client),
 **Render** (API) and **Neon** (PostgreSQL), including environment variables, migrations and
@@ -461,9 +459,9 @@ Being straight about what is and is not there today:
    word tokens and character n-grams into a signed, L2-normalised vector — no model weights, no
    API key, no randomness. A CLIP or sentence-transformers backend can be dropped in via
    `EMBEDDING_PROVIDER` without changing the engine. Nothing in the UI pretends otherwise.
-2. **The demo runs on free tier.** The live URL is a single Render instance (0.1 CPU / 512 MB)
-   that spins down when idle, and its database expires 2027-01-09 unless upgraded — fine for a
-   demo, not a production SLA. Email still defaults to the console driver there.
+2. **Not publicly deployed.** All verification (192 tests, 160 E2E checks) was run against the
+   local stack; the service created during deployment testing is suspended and no production URL
+   is claimed.
 3. **Email defaults to the console driver.** SMTP is supported and configured via env, but the
    default setup prints emails to the server log.
 4. **Realtime is single-node.** Chat and notifications stream live over Server-Sent Events
