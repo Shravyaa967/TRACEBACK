@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Inbox, MessageCircle, Send, ShieldCheck } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { useAsync, useTitle } from '@/lib/hooks';
+import { useRealtime } from '@/lib/realtime';
 import { useToast } from '@/lib/toast';
 import type { ConversationView, MessageView } from '@/lib/types';
 import {
@@ -40,6 +41,12 @@ export default function MessagesPage() {
     (signal) => api.get<ConversationsResponse>('/api/v1/conversations', { signal }),
     [],
   );
+
+  // A live message wakes the inbox so arrival badges and ordering update
+  // without a focus or refresh. Harmless if the stream is unavailable.
+  useRealtime({
+    message: () => inbox.reload(),
+  });
 
   const conversations = inbox.data?.conversations ?? [];
   const active = conversations.find((c) => c.id === conversationId) ?? null;
@@ -171,6 +178,14 @@ function Thread({
       }),
     [conversationId],
   );
+
+  // Live arrivals: refetch only when the event names *this* conversation, so
+  // traffic in other threads never disturbs the one on screen.
+  useRealtime({
+    message: (event) => {
+      if (event.data['conversationId'] === conversationId) thread.reload();
+    },
+  });
 
   const messages = thread.data?.messages ?? [];
 

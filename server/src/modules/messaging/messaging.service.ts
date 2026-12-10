@@ -1,6 +1,7 @@
 import { query, queryOne } from '../../db/pool.js';
 import { sha256 } from '../../lib/crypto.js';
 import { badRequest, forbidden, notFound } from '../../lib/errors.js';
+import { publish } from '../../realtime/hub.js';
 import { notify } from '../notifications/notify.js';
 import type { ListMessagesInput, SendMessageInput } from './messaging.schemas.js';
 
@@ -370,6 +371,13 @@ export async function sendMessage(
     `/messages/${conversationId}`,
     { conversationId },
   );
+
+  // Also wake an open thread directly. Carries only the conversation id —
+  // the body stays out of the event exactly as it stays out of the
+  // notification, so the client refetches the conversation it already has
+  // access to instead of receiving content over a side channel.
+  publish(recipient, 'message', { conversationId });
+  publish(userId, 'message', { conversationId });
 
   return {
     message: {

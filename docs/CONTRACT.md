@@ -217,6 +217,8 @@ POST   /notifications/read           auth body { ids?: string[] } → { updated 
 ```
 Server-side helper `notify(userId, kind, title, body, link?, payload?)` lives in
 `src/modules/notifications/notify.ts` (Agent C) and is imported by A, B and C.
+After the row is durable, `notify` publishes a `notification` event on the
+realtime hub (§2.14); a closed stream never turns success into a failure.
 
 ### 2.10 QR return tags — Agent C, `src/modules/qr/qr.router.ts` → `qrRouter`
 ```
@@ -267,6 +269,25 @@ GET    /public/how-it-works         → static content (optional)
 POST   /abuse                        auth, writeLimiter → { abuse }   body { targetType, targetId, reason, details? }
 GET    /me/flags                     auth → own account flags summary (honest, non-accusatory copy)
 ```
+
+### 2.14 Realtime (Server-Sent Events) — `src/realtime/router.ts` → `realtimeRouter`
+```
+GET    /events/stream                auth → text/event-stream (never terminates)
+```
+Frame format is standard SSE: `id:`, `event:`, `data:` (single-line JSON), blank-line
+terminated. The server sends `retry: 3000`, an immediate `event: ready` acknowledgement,
+and a `: ping` comment every 25 s.
+
+Event kinds (keep the list small and stable): `ready`, `notification`, `message`,
+`presence`. Payloads carry **identifiers and already-safe display fields only** — never a
+message body or notification body; the client refetches what it already has access to.
+
+Rules: 8 concurrent streams per user (the 9th → `429 TOO_MANY_STREAMS`, checked before
+headers flush). The hub (`src/realtime/hub.ts`) is in-process: a multi-instance deployment
+only reaches the instance that handled the write (README limitation). `publish()` never
+throws into the caller — a broken stream degrades to the pre-realtime refetch-on-focus
+behaviour. `message` events are published by `sendMessage`; `notification` events by
+`notify()`.
 
 ---
 
@@ -368,6 +389,6 @@ npm run migrate -w server          # idempotent, no error
 `/api/v1/taxonomy` → taxonomyRouter, `/api/v1/categories`+`/api/v1/places` → taxonomyRouter,
 `/api/v1` → reportsRouter, searchRouter, matchingRouter, claimsRouter, handoverRouter,
 messagingRouter, notificationsRouter, qrRouter, publicRouter, moderationRouter,
-`/api/v1/admin` → adminRouter.
+realtimeRouter (SSE, §2.14), `/api/v1/admin` → adminRouter.
 
 Each router file must exist and export the exact symbol named above.

@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Bell,
   FileText,
@@ -17,6 +17,7 @@ import { useAuth } from '@/lib/auth';
 import { Brand } from '@/components/chrome';
 import { Avatar, Button, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
+import { useRealtime } from '@/lib/realtime';
 
 const PRIMARY = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -39,25 +40,29 @@ export function AppLayout({ requireAdmin = false }: { requireAdmin?: boolean }) 
   const navigate = useNavigate();
   const [unread, setUnread] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
+  const loadUnreadRef = useRef<() => void>(() => undefined);
+
+  const loadUnread = useCallback(() => {
+    api
+      .get<{ unread: number }>('/api/v1/notifications', { query: { unread: true, limit: 1 } })
+      .then((d) => setUnread(d.unread ?? 0))
+      .catch(() => undefined);
+  }, []);
+  loadUnreadRef.current = loadUnread;
 
   useEffect(() => {
     if (!user) return;
-    let alive = true;
-    const load = () => {
-      api
-        .get<{ unread: number }>('/api/v1/notifications', { query: { unread: true, limit: 1 } })
-        .then((d) => {
-          if (alive) setUnread(d.unread ?? 0);
-        })
-        .catch(() => undefined);
-    };
-    load();
-    window.addEventListener('focus', load);
-    return () => {
-      alive = false;
-      window.removeEventListener('focus', load);
-    };
-  }, [user]);
+    loadUnread();
+    window.addEventListener('focus', loadUnread);
+    return () => window.removeEventListener('focus', loadUnread);
+  }, [user, loadUnread]);
+
+  // Live badge updates. The focus listener above stays as the fallback: if
+  // the stream is unavailable (old browser, proxy, offline), behaviour is
+  // exactly what it was before realtime existed.
+  useRealtime({
+    notification: () => loadUnreadRef.current(),
+  });
 
   if (loading) {
     return (

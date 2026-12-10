@@ -176,12 +176,38 @@ POST   /handovers/:publicId/cancel   auth(party|admin)      → { handover }
 GET    /notifications              auth  → { notifications, unread }
 POST   /notifications/read         auth  body { ids?: string[] }  → { updated }
 
+GET    /events/stream              auth  → text/event-stream (SSE, never terminates)
+
 POST   /qr/tags                     auth, writeLimiter  → { tag, url, pngDataUrl }
 GET    /qr/tags                     auth                → { tags }
 POST   /qr/tags/:publicId/revoke   auth(owner)         → { tag }
 GET    /qr/:publicId                public             → { tag }
 POST   /qr/:publicId/scan          auth, writeLimiter  → { conversationId?, report?, message }
 ```
+
+### `GET /events/stream` — Server-Sent Events
+
+Auth via the normal session cookie (`EventSource` sends it with
+`withCredentials`; no token ever appears in the URL). The response never
+terminates:
+
+```
+retry: 3000
+
+event: ready
+data: {"type":"ready","userId":"…","at":"…"}
+
+event: notification
+data: {"type":"notification","id":"…","at":"…","data":{…}}
+
+: ping            (comment heartbeat every 25 s)
+```
+
+Event kinds: `ready`, `notification`, `message`, `presence`. Payloads carry
+identifiers and already-safe display fields **only** — never a message body
+or notification body; the client refetches content over the normal API. Max 8
+streams per user (the 9th returns `429 { code: "TOO_MANY_STREAMS" }`).
+Single-node: the hub is in-process, so multi-instance fan-out is future work.
 
 ---
 
@@ -257,5 +283,5 @@ npm run test -w server
 ```
 
 The suite boots the real Express app against a real PostgreSQL database and covers auth,
-reports, claims, handover, matching, messaging, notifications, QR, admin, public and the
-full lifecycle integration tests.
+reports, claims, handover, matching, messaging, notifications, realtime (SSE), QR, admin,
+public and the full lifecycle integration tests.

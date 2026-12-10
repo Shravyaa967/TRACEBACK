@@ -1,5 +1,6 @@
 import { query } from '../../db/pool.js';
 import { logger } from '../../lib/logger.js';
+import { publish } from '../../realtime/hub.js';
 
 export type NotificationKind =
   | 'match_found'
@@ -42,7 +43,14 @@ export async function notify(
        RETURNING id`,
       [userId, kind, title.slice(0, 160), body.slice(0, 1000), link ?? null, JSON.stringify(payload ?? {})],
     );
-    return rows[0]?.id ?? null;
+    const id = rows[0]?.id ?? null;
+    if (id) {
+      // Wake any live SSE stream for this user. Fire-and-forget: the row is
+      // already durable, so a closed stream must not turn success into a
+      // reported failure — the client's fallback is a refetch on focus.
+      publish(userId, 'notification', { id, kind, title: title.slice(0, 160), link: link ?? null });
+    }
+    return id;
   } catch (err) {
     logger.error('notification insert failed', {
       kind,

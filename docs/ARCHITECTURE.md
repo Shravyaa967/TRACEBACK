@@ -53,6 +53,10 @@ server/src/
 │   ├── mailer.ts     nodemailer transport
 │   ├── audit.ts      writeAudit
 │   └── pagination.ts clamp + build
+├── realtime/
+│   ├── hub.ts        in-process pub/sub keyed by user id (publish/subscribe)
+│   ├── stream.ts     GET /events/stream SSE endpoint (heartbeat, 429 cap)
+│   └── router.ts     realtimeRouter
 └── modules/
     ├── auth/        register/login/refresh/logout/profile/sessions
     ├── taxonomy/    categories + places

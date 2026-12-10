@@ -3,8 +3,9 @@
  *
  * Exercises the real running API over HTTP exactly as the browser would:
  * register -> post lost -> post found -> secret signals -> image upload ->
- * match -> claim -> verification -> messaging -> QR -> decision -> handover
- * OTP -> both confirmations -> RECOVERED -> admin -> rate limiting.
+ * match -> claim -> verification -> messaging -> realtime SSE -> QR ->
+ * decision -> handover OTP -> both confirmations -> RECOVERED -> admin ->
+ * rate limiting.
  *
  * Auth is cookie-based (httpOnly `tb_session`), so each simulated user is a
  * cookie jar rather than a Bearer header.
@@ -557,7 +558,120 @@ if (notifList.length) {
     : ok('malformed notification id rejected', false, `got ${badMark.status}`);
 }
 
-/* ── 14. QR return tags ────────────────────────────────────────────────── */
+/* ── 14. Realtime (Server-Sent Events) ──────────────────────────────────── */
+// Anonymous access must be refused before a single frame is written.
+const anonSse = await fetch(`${BASE}/api/v1/events/stream`, { headers: HDR });
+ok('SSE stream rejects anonymous 401', anonSse.status === 401, `got ${anonSse.status}`);
+await anonSse.text().catch(() => '');
+
+// Open a real stream as the owner exactly as EventSource would (cookie auth).
+const sseCtl = new AbortController();
+const sseRes = await fetch(`${BASE}/api/v1/events/stream`, {
+  headers: { ...HDR, Cookie: owner.cookieHeader },
+  signal: sseCtl.signal,
+});
+const sseContentType = sseRes.headers.get('content-type') ?? '';
+const sseReader = sseRes.body?.getReader();
+let sseBuffer = '';
+const sseFrames = [];
+
+/** Read frames off the open stream until `predicate` holds or time runs out. */
+async function sseReadUntil(predicate, timeoutMs = 5000) {
+  const decoder = new TextDecoder();
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate(sseFrames)) {
+    if (Date.now() >= deadline || !sseReader) break;
+    // The race resolves at the deadline, so the loop breaks before a second
+    // concurrent read() could ever be issued on the same reader.
+    const chunk = await Promise.race([
+      sseReader.read(),
+      new Promise((resolve) =>
+        setTimeout(() => resolve({ done: false, value: undefined }), Math.max(1, deadline - Date.now())),
+      ),
+    ]);
+    if (chunk.done) break;
+    if (!chunk.value) continue;
+    sseBuffer += decoder.decode(chunk.value, { stream: true });
+    let sep = sseBuffer.indexOf('\n\n');
+    while (sep !== -1) {
+      const raw = sseBuffer.slice(0, sep);
+      sseBuffer = sseBuffer.slice(sep + 2);
+      const frame = {};
+      for (const line of raw.split('\n')) {
+        if (line.startsWith('event: ')) frame.event = line.slice(7);
+        else if (line.startsWith('data: ')) frame.data = line.slice(6);
+      }
+      if (frame.event || frame.data) sseFrames.push(frame);
+      sep = sseBuffer.indexOf('\n\n');
+    }
+  }
+  return sseFrames;
+}
+
+ok(
+  'SSE stream opens as text/event-stream',
+  sseRes.status === 200 && sseContentType.includes('text/event-stream') && !!sseReader,
+  `got ${sseRes.status} ${sseContentType}`,
+);
+
+await sseReadUntil((f) => f.some((x) => x.event === 'ready'));
+const readyFrame = sseFrames.find((f) => f.event === 'ready');
+let readyPayload = {};
+try {
+  readyPayload = JSON.parse(readyFrame?.data ?? '{}');
+} catch {
+  /* counted as a failure below */
+}
+ok(
+  'SSE sends an immediate ready frame for this user',
+  readyPayload.type === 'ready' && readyPayload.userId === ownerReg.user?.id,
+  `userId=${readyPayload.userId ?? 'none'} expected=${ownerReg.user?.id ?? 'none'}`,
+);
+
+// A real message must wake the open stream — the production publish path.
+const liveBody = 'Live update: I can meet at the library entrance at 5 pm.';
+const liveMsg = await finder.request('POST', `/api/v1/conversations/${conversation.id}/messages`, {
+  body: { body: liveBody },
+});
+ok('live message sent while the stream is open', liveMsg.status === 201, `got ${liveMsg.status}`);
+
+await sseReadUntil(
+  (f) => f.some((x) => x.event === 'message') && f.some((x) => x.event === 'notification'),
+);
+const msgFrame = sseFrames.find((f) => f.event === 'message');
+const notifFrame = sseFrames.find((f) => f.event === 'notification');
+let msgPayload = {};
+let notifPayload = {};
+try {
+  msgPayload = JSON.parse(msgFrame?.data ?? '{}');
+} catch {
+  /* failure surfaces below */
+}
+try {
+  notifPayload = JSON.parse(notifFrame?.data ?? '{}');
+} catch {
+  /* failure surfaces below */
+}
+ok(
+  'SSE message event carries the conversation id',
+  msgPayload?.data?.conversationId === conversation.id,
+  `conversationId=${msgPayload?.data?.conversationId ?? 'none'}`,
+);
+ok(
+  'SSE notification event carries kind and link only',
+  notifPayload?.data?.kind === 'message_received' &&
+    notifPayload?.data?.link === `/messages/${conversation.id}`,
+  `kind=${notifPayload?.data?.kind ?? 'none'}`,
+);
+ok(
+  'SSE frames never carry the message body',
+  !(msgFrame?.data ?? '').includes(liveBody) && !(notifFrame?.data ?? '').includes(liveBody),
+  'body absent from both frames',
+);
+
+sseCtl.abort();
+
+/* ── 15. QR return tags ────────────────────────────────────────────────── */
 const tagRes = await finder.request('POST', '/api/v1/qr/tags', {
   body: { purpose: 'label', reportPublicId: found.publicId },
 });
@@ -602,7 +716,7 @@ if (tag) {
   ok('revoked tag landing is gone', landingAfter.status === 404, `got ${landingAfter.status}`);
 }
 
-/* ── 15. Decision + OTP handover ───────────────────────────────────────── */
+/* ── 16. Decision + OTP handover ───────────────────────────────────────── */
 const approve = await finder.request('POST', `/api/v1/claims/${claim.publicId}/decision`, {
   body: { decision: 'APPROVED', reason: 'Secret signals matched, evidence is consistent.' },
 });
@@ -686,7 +800,7 @@ if (handover && code) {
   ok('report history records the whole journey', history.status === 200 && hist.length >= 4, `entries=${hist.length}`);
 }
 
-/* ── 16. Report lifecycle + authorisation ──────────────────────────────── */
+/* ── 17. Report lifecycle + authorisation ──────────────────────────────── */
 const mineReports = await owner.request('GET', '/api/v1/reports?mine=true');
 ok(
   'my reports list',
@@ -742,7 +856,7 @@ const malformed = await fetch(BASE + '/api/v1/reports', {
 });
 ok('malformed JSON 400 not 500', malformed.status === 400, `got ${malformed.status}`);
 
-/* ── 17. Admin ─────────────────────────────────────────────────────────── */
+/* ── 18. Admin ─────────────────────────────────────────────────────────── */
 const overview = await admin.request('GET', '/api/v1/admin/overview');
 ok('admin overview 200', overview.status === 200 && !!data(overview.json), `got ${overview.status}`);
 
@@ -839,7 +953,7 @@ const strangerModeration = await owner.request('POST', `/api/v1/admin/reports/${
 });
 ok('non-admin cannot moderate', strangerModeration.status === 403, `got ${strangerModeration.status}`);
 
-/* ── 18. Rate limiting is armed ────────────────────────────────────────── */
+/* ── 19. Rate limiting is armed ────────────────────────────────────────── */
 let limited = false;
 for (let i = 0; i < 60; i += 1) {
   const r = await call('POST', '/api/v1/auth/login', {

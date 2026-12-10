@@ -224,3 +224,82 @@ false and had to become true rather than be softened.
 
 No stored score changes unless an embedding is supplied; a report with no
 embedding behaves exactly as it did under 1.0.0.
+
+---
+
+## 2026-12-10 — CHG-011 · Realtime over Server-Sent Events
+
+**Raised by:** completeness review (README limitation #4) · **Resolved by:** lead · **Applies to:** Agent B and C
+
+The README stated that "chat and notifications update on refresh — there is
+no WebSocket/push channel yet." Rather than leave a known gap, the gap was
+closed honestly with the lightest transport that fits.
+
+**Resolution:**
+
+1. New section **§2.14** documents `GET /events/stream` (SSE) and its frame
+   format, event kinds and limits. Router: `src/realtime/router.ts`.
+
+2. New files `src/realtime/hub.ts` (in-process pub/sub keyed by user id) and
+   `src/realtime/stream.ts` (the endpoint). `publish()` never throws into a
+   caller; a broken stream degrades to the previous refetch-on-focus
+   behaviour, so nothing becomes load-bearing.
+
+3. Two existing call sites gain a publish:
+   - `notify()` → `notification` event **after** the row is durable, carrying
+     `{id, kind, title, link}` only — never the body.
+   - `sendMessage()` → `message` event carrying `{conversationId}` only —
+     never the message body, mirroring the notification rule.
+
+4. Rules: auth via the existing cookie session (no token in a URL); 8 streams
+   per user, the 9th → `429` **checked before headers flush**; `retry: 3000`,
+   `event: ready`, `: ping` heartbeat every 25 s.
+
+5. Client: `client/src/lib/realtime.ts` exposes `useRealtime(handlers)`.
+   `AppLayout` refetches the unread badge on `notification`; `MessagesPage`
+   refetches the inbox and only the open thread on `message`. The focus
+   listener remains as the fallback — with no stream, behaviour is unchanged.
+
+**Scope limit (stated in README §Limitations):** the hub is single-node
+process memory. Multi-instance fan-out (shared pub/sub behind the same
+`publish()` signature) is future work, not a claim.
+
+---
+
+## 2026-12-10 — CHG-011 · Realtime endpoint `GET /events/stream`
+
+**Raised by:** limitation #4 ("updates on refresh") · **Resolved by:** lead · **Applies to:** Agent C
+
+Chat and notifications previously reached the user only on window focus or a
+manual refresh. This adds a live channel without changing any existing route.
+
+**Resolution:**
+
+1. New section **CONTRACT §2.14**:
+   ```
+   GET /events/stream   auth → text/event-stream (never terminates)
+   ```
+   Standard SSE framing (`id:`/`event:`/`data:`, blank-line terminated) with
+   `retry: 3000`, an immediate `event: ready`, and a `: ping` comment every
+   25 s. Event kinds: `ready`, `notification`, `message`, `presence`.
+
+2. **Payloads carry identifiers and already-safe display fields only** — never
+   a message body or notification body. The client refetches content it
+   already has access to; the stream is a wake-up signal, not a data plane.
+
+3. Rules: 8 concurrent streams per user (9th → `429 TOO_MANY_STREAMS`,
+   checked **before** headers flush). The hub (`src/realtime/hub.ts`) is
+   in-process; a multi-instance deployment only reaches the instance that
+   handled the write. `publish()` never throws into a caller mid-request —
+   a broken stream degrades to the previous refetch-on-focus behaviour.
+
+4. Publish points: `notify()` (after the row is durable) and `sendMessage`
+   (both parties). No feature module talks to the hub directly except
+   through these two call sites.
+
+5. Client: `client/src/lib/realtime.ts` exposes `useRealtime(handlers)`;
+   `EventSource` with `withCredentials`, closed on unmount. If the stream
+   cannot open, behaviour is exactly what it was before this change.
+
+No existing endpoint, payload or auth rule changed; `docs/API.md` and the
+README limitations section are updated to match.

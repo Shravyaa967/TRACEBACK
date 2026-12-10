@@ -20,6 +20,7 @@ import { qrRouter } from './modules/qr/qr.router.js';
 import { publicRouter } from './modules/public/public.router.js';
 import { moderationRouter } from './modules/admin/moderation.router.js';
 import { adminRouter } from './modules/admin/admin.router.js';
+import { realtimeRouter } from './realtime/router.js';
 import { healthCheck } from './db/pool.js';
 
 export function createApp(): Express {
@@ -96,6 +97,11 @@ export function createApp(): Express {
   app.use('/api/v1', publicRouter);
   app.use('/api/v1', moderationRouter);
   app.use('/api/v1/admin', adminRouter);
+
+  // Server-Sent Events. Mounted after `attachUser` (the stream needs the
+  // session) and after the security middleware, but before the not-found
+  // handler so `/events/stream` is never swallowed by it.
+  app.use('/api/v1', realtimeRouter);
 
   // Static image serving. Mounted at "/" because the route declares its own
   // `/uploads/:filename` prefix; it is deliberately placed AFTER the security

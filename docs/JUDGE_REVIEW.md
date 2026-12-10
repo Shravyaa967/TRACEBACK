@@ -79,7 +79,7 @@ Each is a documented trade-off, not a hidden omission (see `docs/DECISIONS.md`).
 
 - ✅ `npm run typecheck -w server` — zero errors.
 - ✅ `npm run typecheck -w client` — zero errors.
-- ✅ `npm run test -w server` — 167 tests passing.
-- ✅ End-to-end smoke — 153 checks passing.
+- ✅ `npm run test -w server` — 191 tests passing.
+- ✅ End-to-end smoke — 160 checks passing.
 - ✅ Beginner browser walkthrough — 0 problems.
 - ✅ Strict-judge fixes — applied and re-verified.
