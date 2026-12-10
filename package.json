@@ -13,11 +13,17 @@
     "start": "npm run start -w server",
     "test": "npm run test -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "lint": "eslint .",
     "migrate": "npm run migrate -w server",
     "seed": "npm run seed -w server"
   },
   "devDependencies": {
-    "concurrently": "^10.0.7"
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.0.7",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "typescript-eslint": "^8.75.0"
   },
   "engines": {
     "node": ">=20.11.0"

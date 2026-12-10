@@ -53,6 +53,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // probe() awaits /auth/me before it touches state, so nothing from it runs
+    // during this effect itself — the rule cannot see through the await.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void probe().finally(() => {
       if (mounted.current) setLoading(false);
     });
@@ -76,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api.post('/api/v1/auth/logout');
     } catch (err) {
       // A failed logout must still clear local state — the cookie may already be gone.
-      if (!(err instanceof ApiError)) throw new Error(errorMessage(err));
+      if (!(err instanceof ApiError)) throw new Error(errorMessage(err), { cause: err });
     } finally {
       setUser(null);
     }

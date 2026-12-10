@@ -553,9 +553,11 @@ if (notifList.length) {
   const badMark = await owner.request('POST', '/api/v1/notifications/read', {
     body: { ids: ['not-a-uuid'] },
   });
-  badMark.status === 422 || badMark.status === 400
-    ? ok('malformed notification id rejected', true, `got ${badMark.status}`)
-    : ok('malformed notification id rejected', false, `got ${badMark.status}`);
+ok(
+  'malformed notification id rejected',
+  badMark.status === 422 || badMark.status === 400,
+  `got ${badMark.status}`,
+);
 }
 
 /* ── 14. Realtime (Server-Sent Events) ──────────────────────────────────── */

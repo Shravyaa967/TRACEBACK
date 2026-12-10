@@ -127,7 +127,7 @@ reportsRouter.post(
   asyncHandler(async (req, res) => {
     if (!req.file) throw badRequest('Attach a photo in the "image" field.');
     assertImageMime(req.file.mimetype);
-    const result = await reports.addImage(pathParam(req.params.publicId), viewerOf(req), req.file.buffer, req.file.mimetype);
+    const result = await reports.addImage(pathParam(req.params.publicId), viewerOf(req), req.file.buffer);
     ok(res, result);
   }),
 );

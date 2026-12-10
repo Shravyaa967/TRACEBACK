@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MessageCircle, QrCode, ShieldCheck } from 'lucide-react';
 import { ApiError, api } from '@/lib/api';
@@ -43,18 +43,23 @@ export default function QrLandingPage() {
   const toast = useToast();
   useTitle('Scanned tag');
 
-  const notFoundRef = useRef(false);
+  const [notFound, setNotFound] = useState(false);
   const state = useAsync<QrLandingResponse>(
-    (signal) => {
-      notFoundRef.current = false;
-      return api.get<QrLandingResponse>(`/api/v1/qr/${publicId}`, { signal }).catch((err: unknown) => {
-        // 404 = revoked/unknown tag, 400 = the id is not a well-formed tag id at
-        // all. Both mean "there is nothing here", so show the terminal state
-        // rather than a retryable error for a typo'd printed link.
-        if (err instanceof ApiError && (err.status === 404 || err.status === 400)) notFoundRef.current = true;
-        throw err;
-      });
-    },
+    (signal) =>
+      api.get<QrLandingResponse>(`/api/v1/qr/${publicId}`, { signal }).then(
+        (res) => {
+          setNotFound(false);
+          return res;
+        },
+        (err: unknown) => {
+          // 404 = revoked/unknown tag, 400 = the id is not a well-formed tag id
+          // at all. Both are terminal for a printed link, so show the terminal
+          // state rather than a retryable error for a typo'd URL; anything else
+          // stays retryable.
+          setNotFound(err instanceof ApiError && (err.status === 404 || err.status === 400));
+          throw err;
+        },
+      ),
     [publicId],
   );
 
@@ -80,7 +85,7 @@ export default function QrLandingPage() {
 
   /* ── Terminal states ─────────────────────────────────────────────────── */
 
-  if (!publicId || (notFoundRef.current && state.error)) {
+  if (!publicId || (notFound && state.error)) {
     return (
       <Shell>
         <div className="card p-6 text-center sm:p-8">

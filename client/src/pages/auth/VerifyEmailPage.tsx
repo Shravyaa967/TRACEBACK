@@ -17,7 +17,9 @@ export default function VerifyEmailPage() {
   const toast = useToast();
 
   const [phase, setPhase] = useState<Phase>(token ? 'verifying' : 'failed');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(() =>
+    token ? '' : 'This confirmation link is missing its token. Copy the full link from the email.',
+  );
 
   const resend = useAction(async () => {
     await api.post<{ sent: boolean }>('/api/v1/auth/resend-verification');
@@ -26,11 +28,9 @@ export default function VerifyEmailPage() {
   });
 
   useEffect(() => {
-    if (!token) {
-      setPhase('failed');
-      setMessage('This confirmation link is missing its token. Copy the full link from the email.');
-      return;
-    }
+    // Without a token the initial state above already says `failed` with the
+    // missing-token message — there is nothing to set here.
+    if (!token) return;
     let alive = true;
     api
       .post<{ verified: boolean }>('/api/v1/auth/verify-email', { token })

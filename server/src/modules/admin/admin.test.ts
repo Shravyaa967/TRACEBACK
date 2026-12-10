@@ -86,8 +86,7 @@ const send = (
   token: string,
   body?: unknown,
 ): request.Test => {
-  const test = request(app)
-    [method](url)
+  const test = request(app)[method](url)
     .set(CLIENT_HEADER)
     .set('Authorization', `Bearer ${token}`);
   return body === undefined ? test : test.send(body);

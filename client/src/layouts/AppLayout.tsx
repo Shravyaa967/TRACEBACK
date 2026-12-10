@@ -1,5 +1,5 @@
 import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Bell,
   FileText,
@@ -40,7 +40,6 @@ export function AppLayout({ requireAdmin = false }: { requireAdmin?: boolean }) 
   const navigate = useNavigate();
   const [unread, setUnread] = useState(0);
   const [navOpen, setNavOpen] = useState(false);
-  const loadUnreadRef = useRef<() => void>(() => undefined);
 
   const loadUnread = useCallback(() => {
     api
@@ -48,7 +47,6 @@ export function AppLayout({ requireAdmin = false }: { requireAdmin?: boolean }) 
       .then((d) => setUnread(d.unread ?? 0))
       .catch(() => undefined);
   }, []);
-  loadUnreadRef.current = loadUnread;
 
   useEffect(() => {
     if (!user) return;
@@ -61,7 +59,7 @@ export function AppLayout({ requireAdmin = false }: { requireAdmin?: boolean }) 
   // the stream is unavailable (old browser, proxy, offline), behaviour is
   // exactly what it was before realtime existed.
   useRealtime({
-    notification: () => loadUnreadRef.current(),
+    notification: loadUnread,
   });
 
   if (loading) {

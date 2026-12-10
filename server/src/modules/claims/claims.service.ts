@@ -517,7 +517,7 @@ export async function listClaims(
   const page = clampPage(query_.page);
   const limit = clampLimit(query_.limit);
 
-  let where = '';
+  let where: string;
   const params: unknown[] = [];
   if (query_.scope === 'mine') {
     params.push(actorId);

@@ -21,7 +21,6 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import request from 'supertest';
 import { pool } from './db/pool.js';
 import { seedTaxonomy } from './db/taxonomySeed.js';
 import { bootstrap, agent, registerUser, type AuthedUser, type TestAgent } from './test/harness.js';

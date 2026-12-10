@@ -859,7 +859,6 @@ export async function addImage(
   publicId: string,
   ctx: ViewContext,
   buffer: Buffer,
-  mime: string,
 ): Promise<{ images: ReportView['images'] }> {
   const row = await loadRow(publicId);
   await assertCanEdit(row, ctx);

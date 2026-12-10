@@ -193,7 +193,9 @@ function Thread({
   // The callback lives in a ref so a parent re-render cannot re-fire the POST.
   const markedRef = useRef<string | null>(null);
   const onReadChangeRef = useRef(onReadChange);
-  onReadChangeRef.current = onReadChange;
+  useEffect(() => {
+    onReadChangeRef.current = onReadChange;
+  });
 
   useEffect(() => {
     if (!conversationId || markedRef.current === conversationId) return;

@@ -27,11 +27,6 @@ const occurredAt = z
     message: 'The date it happened cannot be in the future.',
   });
 
-const publicId = z
-  .string()
-  .trim()
-  .regex(/^rep_[0-9A-Za-z_-]{8,32}$/, 'That report id is not valid.');
-
 /** Coerce a query-string boolean (`true`, `1`, `yes`) or reject it. */
 const boolish = z
   .union([z.boolean(), z.string()])

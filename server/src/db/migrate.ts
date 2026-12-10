@@ -66,6 +66,7 @@ export async function migrate(verbose = true): Promise<MigrationResult> {
       await client.query('ROLLBACK');
       throw new Error(
         `Migration ${file} failed: ${err instanceof Error ? err.message : String(err)}`,
+        { cause: err },
       );
     } finally {
       client.release();

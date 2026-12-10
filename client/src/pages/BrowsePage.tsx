@@ -246,6 +246,14 @@ export default function BrowsePage() {
   const mineActive = searchParams.get('mine') === 'true' && user !== null;
 
   const [queryInput, setQueryInput] = useState(q);
+  // When a chip or a back/forward navigation changes the URL's q, the box
+  // follows. Comparing during render is React's documented alternative to a
+  // synchronous setState inside an effect.
+  const [lastQ, setLastQ] = useState(q);
+  if (q !== lastQ) {
+    setLastQ(q);
+    setQueryInput(q);
+  }
   const debouncedQuery = useDebounced(queryInput, 400);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [view, setView] = useState<'grid' | 'map'>('grid');
@@ -272,11 +280,6 @@ export default function BrowsePage() {
     if (debouncedQuery === q) return;
     updateParams({ q: debouncedQuery || null, page: null }, { replace: true });
   }, [debouncedQuery, q, updateParams]);
-
-  /* A chip removed the search term → clear the box. */
-  useEffect(() => {
-    setQueryInput(q);
-  }, [q]);
 
   const list = useAsync<ListResponse>(
     (signal) =>

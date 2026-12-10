@@ -42,7 +42,11 @@ export function streamUrl(base: string): string {
  */
 export function useRealtime(handlers: Partial<Record<RealtimeEventType, Handler>>): void {
   const handlersRef = useRef(handlers);
-  handlersRef.current = handlers;
+  // Kept fresh after every commit so an inline object literal never forces a
+  // reconnect, and the latest callbacks are the ones the stream invokes.
+  useEffect(() => {
+    handlersRef.current = handlers;
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof EventSource === 'undefined') return;

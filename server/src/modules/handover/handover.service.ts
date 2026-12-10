@@ -1,5 +1,5 @@
 import { createHmac, randomBytes } from 'node:crypto';
-import { query, queryOne, withTransaction } from '../../db/pool.js';
+import { query, queryOne } from '../../db/pool.js';
 import { badRequest, conflict, forbidden, notFound } from '../../lib/errors.js';
 import { hashAnswer, publicId as newPublicId, safeEqual } from '../../lib/crypto.js';
 import { writeAudit } from '../../lib/audit.js';

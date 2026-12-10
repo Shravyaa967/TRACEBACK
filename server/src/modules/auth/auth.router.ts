@@ -71,7 +71,7 @@ authRouter.post(
   authLimiter,
   asyncHandler(async (req, res) => {
     const input = parse(loginSchema, req.body);
-    const { userRow } = await auth.login(input, req.ip, req.headers['user-agent']);
+    const { userRow } = await auth.login(input, req.ip);
     const user = await startSession(req, res, userRow.id);
     ok(res, { user });
   }),

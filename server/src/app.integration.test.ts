@@ -8,17 +8,15 @@
 
 import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 import { pool } from './db/pool.js';
-import { bootstrap, agent, registerUser, uniqueEmail, setRole, signIn, type TestAgent } from './test/harness.js';
+import { bootstrap, agent, registerUser, uniqueEmail, setRole, signIn } from './test/harness.js';
 
 const H = { 'X-Requested-With': 'traceback' } as const;
 
-let jar: TestAgent;
 let user = { id: '', email: '', password: '', displayName: '', role: 'user' };
 
 beforeAll(async () => {
   await bootstrap();
   const created = await registerUser({ displayName: 'Transport Tester' });
-  jar = created.jar;
   user = created.user;
 });
 

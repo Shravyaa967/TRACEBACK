@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Bookmark,
@@ -95,17 +95,23 @@ export default function ReportDetailPage() {
   const toast = useToast();
   const navigate = useNavigate();
 
-  const notFoundRef = useRef(false);
+  const [notFound, setNotFound] = useState(false);
   const detail = useAsync<DetailResponse>(
-    (signal) => {
-      notFoundRef.current = false;
-      return api
+    (signal) =>
+      api
         .get<DetailResponse>(`/api/v1/reports/${publicId}`, { signal })
-        .catch((err: unknown) => {
-          if (err instanceof ApiError && err.status === 404) notFoundRef.current = true;
-          throw err;
-        });
-    },
+        .then(
+          (res) => {
+            setNotFound(false);
+            return res;
+          },
+          (err: unknown) => {
+            // 404 = deleted, hidden, or a typo'd link — a terminal state, not a
+            // retryable outage. Anything else stays retryable.
+            setNotFound(err instanceof ApiError && err.status === 404);
+            throw err;
+          },
+        ),
     [publicId],
   );
 
@@ -126,13 +132,15 @@ export default function ReportDetailPage() {
   const [evidenceText, setEvidenceText] = useState('');
   const [evidenceError, setEvidenceError] = useState('');
 
-  useEffect(() => {
+  // A fresh detail payload resets the gallery position and re-derives the
+  // saved flag. Comparing against the previous payload during render is the
+  // documented alternative to two synchronous setStates inside an effect.
+  const [lastDetail, setLastDetail] = useState(detail.data);
+  if (detail.data !== lastDetail) {
+    setLastDetail(detail.data);
     setActiveIndex(0);
-  }, [detail.data]);
-
-  useEffect(() => {
     if (detail.data) setSaved(detail.data.saved ?? detail.data.report.saved);
-  }, [detail.data]);
+  }
 
   const historyState = useAsync<HistoryResponse>(
     isOwner
@@ -196,7 +204,7 @@ export default function ReportDetailPage() {
     );
   }
 
-  if (notFoundRef.current && detail.error) {
+  if (notFound && detail.error) {
     return (
       <div className="container-page py-8">
         <ErrorState

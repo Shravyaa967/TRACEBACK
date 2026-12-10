@@ -75,12 +75,18 @@ export default function ProfilePage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (!user) return;
-    setDisplayName(user.displayName);
-    setInstitution(user.institution ?? '');
-    setBio(user.bio ?? '');
-  }, [user]);
+  // Seed the form from the account whenever the user object changes (sign-in,
+  // refresh). Comparing during render is React's documented alternative to a
+  // synchronous setState inside an effect.
+  const [seededUser, setSeededUser] = useState<typeof user>(null);
+  if (user !== seededUser) {
+    setSeededUser(user);
+    if (user) {
+      setDisplayName(user.displayName);
+      setInstitution(user.institution ?? '');
+      setBio(user.bio ?? '');
+    }
+  }
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

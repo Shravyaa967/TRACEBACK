@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Save, SlidersHorizontal } from 'lucide-react';
 import { api, errorMessage } from '@/lib/api';
 import { useAsync, useTitle } from '@/lib/hooks';
@@ -28,6 +28,9 @@ interface UpdateResponse {
   setting: Setting;
   settings: Record<string, Setting>;
 }
+
+/** Stable identity for "no data yet" so render comparisons cannot loop. */
+const EMPTY_SETTINGS: Record<string, Setting> = {};
 
 type FieldKind = 'number' | 'boolean' | 'text';
 
@@ -70,7 +73,7 @@ export default function AdminSettings() {
     [],
   );
 
-  const settings = query.data?.settings ?? {};
+  const settings = query.data?.settings ?? EMPTY_SETTINGS;
   const keys = Object.keys(settings).sort();
 
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -78,13 +81,18 @@ export default function AdminSettings() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Seed the editable drafts from the server whenever fresh values arrive.
-  useEffect(() => {
+  // Guarded render adjustment: comparing against the previous payload avoids a
+  // synchronous setState inside an effect (and an unstable `settings` identity
+  // would otherwise re-run it on every render while the query loads).
+  const [seededSettings, setSeededSettings] = useState(settings);
+  if (settings !== seededSettings) {
+    setSeededSettings(settings);
     const next: Record<string, string> = {};
     for (const [key, setting] of Object.entries(settings)) {
       next[key] = setting.value === null || setting.value === undefined ? '' : String(setting.value);
     }
     setDrafts(next);
-  }, [settings]);
+  }
 
   function validate(key: string, raw: string): string | null {
     const kind = FIELD_KIND[key] ?? 'text';

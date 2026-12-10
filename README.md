@@ -356,7 +356,8 @@ Full annotated list: [`.env.example`](.env.example). Key values:
 ## Testing
 
 ```bash
-npm run typecheck          # strict TypeScript — server + client
+npm run typecheck          # strict TypeScript - server + client
+npm run lint               # ESLint - unused code, unsafe patterns, React hooks
 npm run test               # 191 unit & integration tests (Vitest + real PostgreSQL)
 node server/scripts/smoke.mjs   # 160-check end-to-end suite against the running API
 ```

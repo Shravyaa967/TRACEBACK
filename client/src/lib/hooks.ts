@@ -22,13 +22,28 @@ export function useAsync<T>(
   const [error, setError] = useState('');
   const [nonce, setNonce] = useState(0);
   const fetcherRef = useRef(fetcher);
-  fetcherRef.current = fetcher;
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  });
+
+  // Reset loading/error when a new fetch starts: reload() bumps the nonce, or
+  // the caller changes the dependency list. Comparing against the previous key
+  // during render is React's documented alternative to a synchronous setState
+  // inside the effect (which would cost an extra committed render per fetch).
+  const [lastKey, setLastKey] = useState({ nonce, deps });
+  if (
+    nonce !== lastKey.nonce ||
+    deps.length !== lastKey.deps.length ||
+    deps.some((d, i) => !Object.is(d, lastKey.deps[i]))
+  ) {
+    setLastKey({ nonce, deps });
+    setLoading(true);
+    setError('');
+  }
 
   useEffect(() => {
     const controller = new AbortController();
     let alive = true;
-    setLoading(true);
-    setError('');
 
     fetcherRef
       .current(controller.signal)
@@ -69,7 +84,9 @@ export function useAction<Args extends unknown[], R>(
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const fnRef = useRef(fn);
-  fnRef.current = fn;
+  useEffect(() => {
+    fnRef.current = fn;
+  });
 
   const run = useCallback(async (...args: Args) => {
     setPending(true);

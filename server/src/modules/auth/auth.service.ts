@@ -144,7 +144,6 @@ export async function register(input: RegisterInput): Promise<{ user: PublicUser
 export async function login(
   input: LoginInput,
   ip: string | undefined,
-  userAgent: string | undefined,
 ): Promise<{ user: PublicUser; userRow: UserRow }> {
   const row = await findUserByEmail(input.email);
   if (!row) {
