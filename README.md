@@ -14,10 +14,10 @@
 [![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-13%2B-336791?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9%20strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Tests](https://img.shields.io/badge/tests-191%20passing-brightgreen)](#testing)
+[![Tests](https://img.shields.io/badge/tests-192%20passing-brightgreen)](#testing)
 [![E2E](https://img.shields.io/badge/E2E-160%20checks-2ea44f)](#testing)
 
-**191** unit &amp; integration tests &nbsp;•&nbsp; **160** end-to-end checks &nbsp;•&nbsp; **100+** cited research sources &nbsp;•&nbsp; **8** novelty systems
+**192** unit &amp; integration tests &nbsp;•&nbsp; **160** end-to-end checks &nbsp;•&nbsp; **100+** cited research sources &nbsp;•&nbsp; **8** novelty systems
 
 </div>
 
@@ -358,7 +358,7 @@ Full annotated list: [`.env.example`](.env.example). Key values:
 ```bash
 npm run typecheck          # strict TypeScript - server + client
 npm run lint               # ESLint - unused code, unsafe patterns, React hooks
-npm run test               # 191 unit & integration tests (Vitest + real PostgreSQL)
+npm run test               # 192 unit & integration tests (Vitest + real PostgreSQL)
 node server/scripts/smoke.mjs   # 160-check end-to-end suite against the running API
 ```
 
@@ -369,7 +369,7 @@ auth — covering the full journey:
 > verification → messaging → QR → decision → handover OTP → both confirmations → RECOVERED →
 > admin moderation → rate limiting
 
-Latest local run: **191/191 unit+integration passed**, **ALL PASS — 160 E2E checks**.
+Latest local run: **192/192 unit+integration passed**, **ALL PASS — 160 E2E checks**.
 
 ---
 
@@ -458,7 +458,7 @@ Being straight about what is and is not there today:
    word tokens and character n-grams into a signed, L2-normalised vector — no model weights, no
    API key, no randomness. A CLIP or sentence-transformers backend can be dropped in via
    `EMBEDDING_PROVIDER` without changing the engine. Nothing in the UI pretends otherwise.
-2. **Not yet deployed.** All verification (191 tests, 160 E2E checks) was run against the local
+2. **Not yet deployed.** All verification (192 tests, 160 E2E checks) was run against the local
    stack; no production URL is claimed.
 3. **Email defaults to the console driver.** SMTP is supported and configured via env, but the
    default setup prints emails to the server log.
