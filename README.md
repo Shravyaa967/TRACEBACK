@@ -424,9 +424,9 @@ traceback/
 
 ## Deployment
 
-**Live:** [**traceback-vlkw.onrender.com**](https://traceback-vlkw.onrender.com) — a single Render web service (Node) serving both the API and the built client, backed by Render Postgres. Build: `npm install && npm run build`; start: migrate → taxonomy seed → serve (`server/dist/index.js`); health check: `GET /health`.
+**Live:** [**traceback-vlkw.onrender.com**](https://traceback-vlkw.onrender.com) — a single Render web service (Node) serving both the API and the built client, backed by Neon Postgres (free tier). Build: `npm install && npm run build`; start: migrate → taxonomy seed → serve (`server/dist/index.js`); health check: `GET /health`.
 
-> Free-tier caveats, stated honestly: the web service **spins down after inactivity** (~50 s cold start on the first request) and the Postgres instance **expires on 2027-01-09** unless upgraded — the demo is ephemeral by design.
+> Free-tier caveats, stated honestly: the web service **spins down after inactivity** (~50 s cold start on the first request). The database is on Neon's free plan, which has **no expiry and no inactivity deletion** — compute scales to zero when idle and wakes on the next query (1 GB storage / 100 CU-hours per month is far above this demo's footprint).
 
 Step-by-step commands (Windows PowerShell + POSIX) for **Vercel** (client),
 **Render** (API) and **Neon** (PostgreSQL), including environment variables, migrations and
@@ -463,8 +463,9 @@ Being straight about what is and is not there today:
    API key, no randomness. A CLIP or sentence-transformers backend can be dropped in via
    `EMBEDDING_PROVIDER` without changing the engine. Nothing in the UI pretends otherwise.
 2. **The demo runs on free tier.** The live URL is a single Render instance (0.1 CPU / 512 MB)
-   that spins down when idle, and its database expires 2027-01-09 unless upgraded — fine for a
-   demo, not a production SLA. Email still defaults to the console driver there.
+   that spins down when idle, and its database is on Neon's free plan (no expiry; compute scales
+   to zero when idle) — fine for a demo, not a production SLA. Email still defaults to the
+   console driver there.
 3. **Email defaults to the console driver.** SMTP is supported and configured via env, but the
    default setup prints emails to the server log.
 4. **Realtime is single-node.** Chat and notifications stream live over Server-Sent Events
