@@ -453,8 +453,8 @@ export default function ReportDetailPage() {
               </div>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-haze-500">
-              Contact happens inside TraceBack's relay — your email address and phone number are
-              never shown to the other party.
+              Contact happens inside TraceBack's relay — your email and phone are never shown to
+              the other party.
             </p>
           </section>
 
@@ -567,9 +567,8 @@ export default function ReportDetailPage() {
       >
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-haze-600">
-            Tell the owner how you know this item is yours. Write only what a genuine owner would
-            know — you will answer their secret-signal questions next, and no answer is ever
-            revealed to the other side.
+            Tell the owner how you know this item is yours. You will answer their secret-signal
+            questions next — no answer is ever revealed to the other side.
           </p>
           <TextArea
             label="Your evidence"

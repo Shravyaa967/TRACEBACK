@@ -157,10 +157,9 @@ export default function HowItWorksPage() {
             Four mechanisms, explained properly — no black boxes
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-haze-600">
-            TraceBack replaces goodwill with protocol: a deterministic matcher that shows its
-            arithmetic, verification through details only the owner knows, a handover that both
-            sides must confirm, and QR tags that connect a physical object to the platform without
-            revealing anyone's contact details.
+            TraceBack replaces goodwill with protocol: a matcher that shows its arithmetic,
+            verification through details only the owner knows, a handover both sides must confirm,
+            and QR tags that connect a physical object without revealing contact details.
           </p>
 
           <ol className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -216,8 +215,8 @@ export default function HowItWorksPage() {
             <p>
               When a found item is published — and whenever a new lost report appears — the engine
               compares it against every open report of the opposite type. It is a pure function:
-              same two reports, same score, every time. It runs on the server, needs no API key and
-              calls no external service, so a match can be reproduced, audited and challenged.
+              same two reports, same score, every time. No API key, no external service, so a match
+              can be reproduced, audited and challenged.
             </p>
             <p>
               Each signal contributes points equal to{' '}
@@ -256,16 +255,15 @@ export default function HowItWorksPage() {
             </div>
 
             <p>
-              Four further signals — keywords (a precision/recall score over normalised tokens),
-              semantic (cosine similarity over text embeddings), colour (with synonym groups, so
-              navy still matches blue) and brand (exact after normalisation, or a fuzzy match at
-              0.85 similarity or above) — carry their own weights and appear in every breakdown the
-              app shows.
+              Four further signals — keywords (precision/recall over normalised tokens), semantic
+              (cosine similarity over embeddings), colour (navy still matches blue) and brand
+              (fuzzy at 0.85 similarity or above) — carry their own weights and appear in every
+              breakdown the app shows.
             </p>
             <p>
               If a signal is missing on both sides its weight is redistributed across the rest, and
-              a report without a photo is never penalised: the image signal is simply dropped and
-              the remaining weights renormalise.
+              a report without a photo is never penalised: the image signal is dropped and the
+              remaining weights renormalise.
             </p>
 
             <H3>A worked example</H3>
@@ -312,11 +310,10 @@ export default function HowItWorksPage() {
               <div className="mt-5 rounded-xl border border-haze-200 bg-haze-50 p-3">
                 <p className="text-xs font-semibold text-ink-800">Where 87 comes from</p>
                 <p className="mt-1 text-xs leading-relaxed text-haze-600">
-                  The five rows above contribute {exampleTotal} points (18 + 22 + 11 + 6 + 8). The
-                  four signals this excerpt does not show — keywords, semantic, colour and brand —
-                  account for the remaining {87 - exampleTotal}, giving the total of 87. The full
-                  breakdown inside the app lists every signal, its weight, its raw score and a note,
-                  so the arithmetic can be checked line by line.
+                  The five rows above contribute {exampleTotal} points (18 + 22 + 11 + 6 + 8); the
+                  four signals not shown — keywords, semantic, colour, brand — account for the
+                  remaining {87 - exampleTotal}. The full breakdown in the app lists every signal,
+                  weight, raw score and note.
                 </p>
               </div>
             </div>
@@ -338,31 +335,29 @@ export default function HowItWorksPage() {
             <p>
               A claim on your item is only as good as the proof behind it. When you file a report
               you can set <strong className="font-semibold text-ink-900">secret signals</strong> —
-              questions with hints, and answers only you could know: the last four digits of a
-              serial number nobody photographed, what is written inside the case lid, which sticker
-              is missing.
+              questions with hints, and answers only you could know: an unphotographed serial
+              digit, what is written inside the case lid, which sticker is missing.
             </p>
             <ul className="list-disc space-y-2 pl-5">
               <li>
-                Answers are stored as salted, one-way HMAC hashes. The plaintext never leaves the
-                database, and no endpoint — for claimants, owners or administrators — returns an
-                answer or its hash.
+                Answers are stored as salted, one-way HMAC hashes. No endpoint — for claimants,
+                owners or administrators — returns an answer or its hash.
               </li>
               <li>
-                A claimant sees the question and the hint, types an answer, and the server compares
+                The claimant sees the question and hint, types an answer, and the server compares
                 hashes. Attempts are limited; at the allowed count the challenge locks and only the
                 owner or a moderator can take it further.
               </li>
               <li>
-                Alongside the challenge, a claim carries its evidence text and a risk summary — the
-                factors and points that made it look risky, listed openly rather than hidden.
+                A claim also carries its evidence text and a risk summary — the factors and points
+                that made it look risky, listed openly rather than hidden.
               </li>
             </ul>
             <p>
-              Passing the challenge does not approve anything by itself. Approval is always an
-              explicit decision by the report owner or an administrator, recorded with a reason;
-              moderators can also escalate or override, and every one of those actions lands in the
-              audit log. A high match score never short-circuits this step.
+              Passing the challenge never approves anything by itself. Approval is always an
+              explicit decision by the owner or an administrator, recorded with a reason; every
+              escalation or override lands in the audit log. A high match score never
+              short-circuits this step.
             </p>
             <Note>
               <strong className="font-semibold text-ink-900">Why this works:</strong> a fraudster
@@ -380,8 +375,8 @@ export default function HowItWorksPage() {
             </p>
             <ul className="list-disc space-y-2 pl-5">
               <li>
-                The code is hashed at rest, expires 24 hours after it is created, allows at most
-                five attempts and is single-use per party — a replayed or expired code is rejected.
+                The code is hashed at rest, expires after 24 hours, allows at most five attempts
+                and is single-use per party — a replayed or expired code is rejected.
               </li>
               <li>
                 Either side can add a meeting place when they confirm, so the record says where the
@@ -392,10 +387,7 @@ export default function HowItWorksPage() {
                 reputation events are written for both parties — the first honest signal that
                 someone actually returns things.
               </li>
-              <li>
-                Disputes and cancellations are available before completion, and each path is
-                recorded rather than silently dropped.
-              </li>
+              <li>Disputes and cancellations are available before completion, each recorded.</li>
             </ul>
             <p>
               The result is a chain of custody: who held the item, who claimed it, who approved,
@@ -408,29 +400,25 @@ export default function HowItWorksPage() {
           <Section id="qr" eyebrow="Physical world" title="QR return tags">
             <p>
               Most lost property is physical, so TraceBack reaches into the physical world with
-              printable tags. From your account you generate a tag; the platform returns a short
-              link (and a printable image) that resolves to a page like{' '}
+              printable tags. Generate one from your account: the platform returns a short link
+              (and a printable image) that resolves to a page like{' '}
               <code className="rounded bg-haze-100 px-1.5 py-0.5 text-sm">/t/…</code>. Stick it to
               a laptop, a bag, a water bottle — anywhere it will not be removed.
             </p>
             <ul className="list-disc space-y-2 pl-5">
               <li>
-                Whoever finds the item scans the code and lands on a page that explains the
-                situation, shows the report and offers one action:{' '}
-                <strong className="font-semibold text-ink-900">
-                  sign in to reach the owner
-                </strong>
-                . No phone number or email address is exchanged in either direction.
+                Whoever finds the item scans the code, sees the report and gets one action:{' '}
+                <strong className="font-semibold text-ink-900">sign in to reach the owner</strong>.
+                No phone number or email address is exchanged in either direction.
               </li>
               <li>
-                Signing in and opening a scan starts an anonymous relay conversation inside
-                TraceBack, so the finder and the owner can arrange the return without ever seeing
-                each other's contact details.
+                Signing in starts an anonymous relay conversation inside TraceBack, so both sides
+                arrange the return without ever seeing each other's contact details.
               </li>
               <li>
-                Scans are counted, tags can be revoked at any time, and a revoked or already-used
-                tag shows a friendly “no longer active” page instead of reaching anyone. Scanning
-                your own tag tells you so, rather than opening a conversation with yourself.
+                Scans are counted, tags can be revoked at any time, and a revoked or used tag
+                shows a “no longer active” page instead of reaching anyone. Scanning your own tag
+                tells you so.
               </li>
             </ul>
           </Section>
@@ -439,34 +427,32 @@ export default function HowItWorksPage() {
           <Section id="privacy" eyebrow="Always" title="Privacy by construction">
             <p>
               Privacy here is not a settings page — it is how the pieces fit together. Contact
-              details are never returned by a public endpoint, so there is nothing for a bad actor
-              to scrape. Conversation happens in a relay, and message bodies that look like a phone
-              number, email address or URL are flagged for review while a claim is still unapproved.
+              details are never returned by a public endpoint, so there is nothing to scrape.
+              Conversation happens in a relay, and message bodies that look like a phone number,
+              email address or URL are flagged for review while a claim is still unapproved.
             </p>
             <ul className="list-disc space-y-2 pl-5">
               <li>
                 Coordinates follow the precision you chose: owners see the exact spot, everyone
-                else sees rounded values on roughly a 100-metre grid or only the named place.
+                else sees roughly a 100-metre grid or only the named place.
               </li>
               <li>
                 Secret-signal answers exist only as salted hashes; passwords only as bcrypt hashes;
                 IP addresses only as salted hashes used for rate limiting.
               </li>
               <li>
-                Cookies are limited to the two that keep you signed in (
+                Only two cookies keep you signed in (
                 <code className="rounded bg-haze-100 px-1 py-0.5 text-xs">tb_session</code> and{' '}
-                <code className="rounded bg-haze-100 px-1 py-0.5 text-xs">tb_refresh</code>). There
-                are no analytics scripts, no advertising identifiers and no third-party trackers in
-                this build.
+                <code className="rounded bg-haze-100 px-1 py-0.5 text-xs">tb_refresh</code>) — no
+                analytics, no advertising identifiers, no third-party trackers in this build.
               </li>
               <li>
-                Matching runs locally on the server as deterministic arithmetic — your report text
-                is never sent to an outside AI service — and every figure the site displays is
-                computed from the database rather than invented.
+                Matching runs on the server as deterministic arithmetic — your report text never
+                goes to an outside AI service — and every figure shown comes from the database.
               </li>
             </ul>
             <p>
-              The full list of what is stored and what is not lives in the{' '}
+              What is stored and what is not lives in the{' '}
               <a href="/privacy" className="font-medium text-signal-600 hover:text-signal-700">
                 privacy policy
               </a>

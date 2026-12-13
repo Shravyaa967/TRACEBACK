@@ -556,11 +556,7 @@ export function ReportWizard(props: ReportWizardProps) {
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {/* 1 · Basics */}
-      <Section
-        index={1}
-        title="Basics"
-        description="What kind of report this is. It decides which matches you will be compared against."
-      >
+      <Section index={1} title="Basics" description="Decides which matches you are compared against.">
         <fieldset className="field">
           <legend className="label">
             Report type<span className="ml-0.5 text-flag-500">*</span>
@@ -668,8 +664,7 @@ export function ReportWizard(props: ReportWizardProps) {
           />
         </div>
         <p className="hint">
-          Never include a password, PIN or the full serial number of an item you do not own yet — it weakens
-          ownership verification.
+          Never include a password, PIN or the full serial number of an item you do not own yet.
         </p>
       </Section>
 
@@ -677,7 +672,7 @@ export function ReportWizard(props: ReportWizardProps) {
       <Section
         index={3}
         title="When & where"
-        description="Time and place drive the location and time signals in every match score."
+        description="Time and place drive two signals in every match score."
       >
         <fieldset className="field">
           <legend className="label">Location</legend>
@@ -785,7 +780,7 @@ export function ReportWizard(props: ReportWizardProps) {
       <Section
         index={4}
         title="Photos"
-        description={`Up to ${MAX_IMAGES} photos in total, 5 MB each. Photos are uploaded after the report is saved.`}
+        description={`Up to ${MAX_IMAGES} photos, 5 MB each — uploaded after the report is saved.`}
       >
         {existingImages.length > 0 ? (
           <div>
@@ -885,12 +880,12 @@ export function ReportWizard(props: ReportWizardProps) {
       <Section
         index={5}
         title="Ownership questions"
-        description="Secret signals only the real owner can answer. They are the backbone of claim verification."
+        description="Secret signals only the real owner can answer."
       >
         <div className="rounded-xl border border-signal-200 bg-signal-50 px-3.5 py-3 text-xs leading-relaxed text-signal-800">
-          <strong className="font-semibold">How answers are stored:</strong> answers are salted-hashed on the
-          server and can never be shown again — not to you, not to anyone else. Write your own copy down somewhere
-          safe before you publish. The hint is visible to anyone who starts a claim, so never put the answer in it.
+          <strong className="font-semibold">How answers are stored:</strong> salted-hashed on the
+          server, never shown again — not to you, not to anyone. Copy your answers somewhere safe
+          before you publish. The hint is visible to claimants, so never put the answer in it.
         </div>
 
         {existingSignals.length > 0 ? (
@@ -918,9 +913,9 @@ export function ReportWizard(props: ReportWizardProps) {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-[11px] text-haze-500">
-              Answers are never sent to this page, so they cannot be shown or edited here.
-            </p>
+          <p className="mt-2 text-[11px] text-haze-500">
+            Answers are never sent to this page, so they cannot be shown or edited here.
+          </p>
           </div>
         ) : null}
 
@@ -1007,7 +1002,7 @@ export function ReportWizard(props: ReportWizardProps) {
             {signalRows.length >= 6 ? 'Maximum 6 questions' : 'Add another question'}
           </Button>
           <p className="hint mt-1.5">
-            One question is enough. Two or three make verification much stronger.
+            One question is enough; two or three make verification much stronger.
           </p>
         </div>
       </Section>
@@ -1030,7 +1025,7 @@ export function ReportWizard(props: ReportWizardProps) {
             <span className="font-semibold">Publish immediately as ACTIVE</span>
             <span className="block text-xs text-haze-500">
               {form.publish
-                ? 'The report goes live and the matcher starts comparing it right away.'
+                ? 'Goes live now and the matcher starts comparing it right away.'
                 : 'Saved as a draft — only you can see it until you publish from My reports.'}
             </span>
           </span>

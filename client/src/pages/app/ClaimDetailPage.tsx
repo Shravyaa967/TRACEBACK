@@ -421,7 +421,7 @@ export default function ClaimDetailPage() {
           Evidence
         </h2>
         <p className="mt-1 text-sm text-haze-600">
-          What the claimant knows about the item. Contact details are never required — and never shown here.
+          What the claimant knows about the item. Contact details are never required — or shown.
         </p>
 
         {claim.evidenceText ? (
@@ -503,9 +503,9 @@ export default function ClaimDetailPage() {
             </span>
           </div>
           <p className="mt-1 text-sm text-haze-600">
-            Only the real owner can answer these. Answers are hashed on the server and are{' '}
-            <strong className="font-semibold text-ink-800">never shown or recoverable</strong> — by anyone,
-            including administrators.
+            Only the real owner can answer these. Answers are hashed on the server and{' '}
+            <strong className="font-semibold text-ink-800">never shown or recoverable</strong> — by
+            anyone, including administrators.
           </p>
 
           {/* Attempts meter */}
@@ -647,13 +647,13 @@ export default function ClaimDetailPage() {
             Your decision
           </h2>
           <p className="mt-1 text-sm text-haze-600">
-            A claim is never approved automatically. Read the evidence, check the ownership questions, then
-            decide.
+            A claim is never approved automatically. Read the evidence, check the ownership
+            questions, then decide.
           </p>
 
           {!challengePassed ? (
             <p className="mt-3 rounded-xl border border-signal-200 bg-signal-50 px-3.5 py-3 text-sm text-signal-800" role="alert">
-              Ownership questions have not been passed. Ask an administrator to override, or request
+              Ownership questions not passed yet. Ask an administrator to override, or request
               verification.
             </p>
           ) : null}
@@ -730,8 +730,8 @@ export default function ClaimDetailPage() {
           </h2>
           <p className="mt-1 text-sm text-haze-600">
             {canSubmit
-              ? 'Your claim is still a draft — nobody has been notified yet. Submit it to send it to the item holder.'
-              : 'You can withdraw before approval, or dispute a decision you believe is wrong — a moderator will look at it.'}
+              ? 'Still a draft — nobody has been notified. Submit it to send it to the item holder.'
+              : 'Withdraw before approval, or dispute a decision you believe is wrong — a moderator will look at it.'}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             {canSubmit ? (
@@ -763,8 +763,8 @@ export default function ClaimDetailPage() {
           Risk &amp; verification scores
         </h2>
         <p className="mt-1 text-sm leading-relaxed text-haze-600">
-          These indicators only order the review queue — they never cause an automatic rejection. A human
-          decides every claim.
+          These order the review queue only — never an automatic rejection. A human decides every
+          claim.
         </p>
 
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
@@ -807,8 +807,8 @@ export default function ClaimDetailPage() {
               <ProgressBar value={claim.verificationScore} tone="good" />
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-haze-500">
-              Built from the evidence supplied, ownership questions passed and account history. Like the risk
-              score, it orders the queue — it never decides the outcome.
+              Built from evidence, questions passed and account history. It orders the queue — it
+              never decides the outcome.
             </p>
           </div>
         </div>
@@ -875,8 +875,8 @@ export default function ClaimDetailPage() {
                     </Button>
                   </div>
                   <p className="mt-2 text-xs font-medium text-recover-700">
-                    Share this code with the other party in person. It expires in 24 hours. It is shown only
-                    once — write it down now.
+                    Share this code with the other party in person. It expires in 24 hours and is
+                    shown only once — write it down now.
                   </p>
                 </div>
               ) : null}
@@ -891,8 +891,8 @@ export default function ClaimDetailPage() {
                 <div className="rounded-xl border border-haze-200 p-3.5">
                   <p className="text-sm font-medium text-ink-900">Confirm the handover</p>
                   <p className="mt-0.5 text-xs text-haze-500">
-                    Both parties must enter the same 8-character code. Confirm only when you are physically
-                    with the other party and the item has changed hands.
+                    Both sides enter the same 8-character code. Confirm only in person, when the
+                    item has changed hands.
                   </p>
                   <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
                     <div className="field">
@@ -966,9 +966,8 @@ export default function ClaimDetailPage() {
       {/* 8 · Allowed transitions summary (server-provided) */}
       {allowed && allowed.length > 0 ? (
         <p className="text-center text-xs text-haze-500">
-          The server currently permits this claim to move to:{' '}
-          <span className="font-medium text-haze-600">{allowed.join(', ')}</span>. Only those actions are shown
-          above.
+          This claim can move to: <span className="font-medium text-haze-600">{allowed.join(', ')}</span> —
+          only those actions are shown above.
         </p>
       ) : null}
 
@@ -1004,8 +1003,8 @@ export default function ClaimDetailPage() {
         }
       >
         <p className="text-sm text-haze-600">
-          Tell us why this decision is wrong. A moderator reviews disputes — the outcome is never decided by a
-          score.
+          Tell us why this decision is wrong. A moderator reviews disputes — no score decides the
+          outcome.
         </p>
         <TextArea
           label="Reason"

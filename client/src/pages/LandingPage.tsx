@@ -36,33 +36,33 @@ interface Featured {
 }
 
 const PROBLEM_POINTS = [
-  'Notice boards are fragmented, physical and invisible to anyone outside the building.',
-  'Group chats and social posts are noisy — one scroll and your post is gone forever.',
-  'Existing apps are simple listing boards with no matching, no verification and no trust.',
-  'Handing an item to a stranger involves exchanging a phone number you would rather not share.',
-  'There is no record of who held an item, when, or what condition it was in.',
+  'Notice boards are physical and invisible outside the building.',
+  'Group-chat posts scroll away in seconds.',
+  'Other apps are listing boards — no matching, no verification.',
+  'Handing over an item means swapping phone numbers.',
+  'Nobody records who held an item, or when.',
 ];
 
 const STEPS = [
   {
     icon: Target,
     title: 'Post in 60 seconds',
-    body: 'Describe what you lost or found — photos, category, place and time. A QR tag can be printed for the physical item.',
+    body: 'Describe the item — photos, category, place, time. Print a QR tag for the physical one.',
   },
   {
     icon: Sparkles,
     title: 'Get matched, not searched',
-    body: 'The matcher scores every opposite-type report on category, text, colour, brand, place, time and image — and shows you exactly why.',
+    body: 'The matcher scores every opposite report — and shows exactly why.',
   },
   {
     icon: BadgeCheck,
     title: 'Prove you own it',
-    body: 'The owner sets secret signals only they know. The claimant answers privately — no answer is ever stored or shown back.',
+    body: 'Secret signals only the owner can answer. No answer is ever stored or shown back.',
   },
   {
     icon: Handshake,
     title: 'Hand it over safely',
-    body: 'A shared one-time code, confirmed by both sides, records the return with full chain of custody.',
+    body: 'A shared one-time code, confirmed by both sides, records the return.',
   },
 ];
 
@@ -70,32 +70,32 @@ const NOVELTIES = [
   {
     icon: Sparkles,
     title: 'Explainable matching',
-    body: 'Every suggestion carries a per-signal breakdown — you can see that 26% came from wording, 15% from proximity, 10% from time.',
+    body: 'Every suggestion shows a per-signal breakdown — wording 26%, proximity 15%, time 10%.',
   },
   {
     icon: Eye,
     title: 'Secret signals',
-    body: 'Ownership verification through details only the real owner could know. Answers are HMAC-hashed and never returned by any API.',
+    body: 'Verify ownership with details only the owner knows. Answers are hashed and never returned by any API.',
   },
   {
     icon: QrCode,
     title: 'QR return tags',
-    body: 'Print a tag, attach it to the item. A finder scans it and reaches the owner anonymously — no phone numbers exchanged.',
+    body: 'Print a tag, attach it — a finder reaches the owner anonymously, no phone numbers exchanged.',
   },
   {
     icon: ScanLine,
     title: 'Anonymous relay chat',
-    body: 'Contact details stay hidden until both sides agree. Patterns that look like a phone number or email are held back for review.',
+    body: 'Contact details stay hidden until both sides agree; phone-number-like messages are held for review.',
   },
   {
     icon: Workflow,
     title: 'Dual-confirmation handover',
-    body: 'Both parties enter the same one-time code. Only then does the report move to RECOVERED and the chain of custody close.',
+    body: 'Both sides enter the same one-time code — only then does the report move to RECOVERED.',
   },
   {
     icon: MapPin,
     title: 'Hotspot analytics',
-    body: 'Administrators see where items actually disappear, computed from real report aggregates — no invented numbers.',
+    body: 'See where items actually disappear — computed from real reports, never invented.',
   },
 ];
 
@@ -151,9 +151,9 @@ export default function LandingPage() {
               <span className="text-signal-500">Found</span> through connection.
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-haze-600 sm:text-lg">
-              TraceBack matches what you lost with what someone else found — using an explainable
-              scoring engine, secret-signal ownership verification, QR return tags and a
-              dual-confirmation handover protocol. Your contact details never leave your control.
+              TraceBack matches what you lost with what someone else found — explainable scoring,
+              secret-signal verification, QR tags and a dual-confirmation handover. Your contact
+              details never leave your control.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
@@ -184,8 +184,8 @@ export default function LandingPage() {
               Live aggregates from the database — never fabricated.
               {stats?.avgHoursToRecovery != null && stats.avgHoursToRecovery > 0
                 ? stats.avgHoursToRecovery < 1
-                  ? ` Average time to recovery: under ${Math.max(1, Math.round(stats.avgHoursToRecovery * 60))} minute(s).`
-                  : ` Average time to recovery: ${Math.round(stats.avgHoursToRecovery)} hours.`
+                  ? ` Avg recovery: under ${Math.max(1, Math.round(stats.avgHoursToRecovery * 60))} min.`
+                  : ` Avg recovery: ${Math.round(stats.avgHoursToRecovery)} h.`
                 : ''}
             </p>
           </div>
@@ -238,8 +238,8 @@ export default function LandingPage() {
               <div className="mt-5 rounded-xl border border-haze-200 bg-haze-50 p-3">
                 <p className="text-xs font-semibold text-ink-800">Why we are showing this</p>
                 <p className="mt-1 text-xs leading-relaxed text-haze-600">
-                  No black box. Each signal's weight and raw score is published so a claimant can
-                  challenge a suggestion and an administrator can audit it.
+                  No black box — every weight and raw score is published, so a suggestion can be
+                  challenged and audited.
                 </p>
               </div>
             </div>
@@ -260,8 +260,8 @@ export default function LandingPage() {
             Losing something is bad. Not getting it back is worse.
           </h2>
           <p className="mt-4 text-haze-600">
-            Lost & found today runs on fragmented notice boards, dying group-chat messages and
-            goodwill. There is no matching, no proof of ownership and no record of the handover.
+            Lost &amp; found today runs on notice boards, dying group-chat messages and goodwill —
+            no matching, no proof of ownership, no record of the handover.
           </p>
         </div>
 
@@ -376,8 +376,8 @@ export default function LandingPage() {
               Someone is looking for exactly what you are holding.
             </h2>
             <p className="mx-auto mt-3 max-w-2xl text-haze-400">
-              Post it in under a minute. TraceBack does the searching, verifies the claimant and
-              records the return — while your contact details stay yours.
+              Post it in under a minute. TraceBack searches, verifies the claimant and records the
+              return — your contact details stay yours.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Button variant="signal" to="/register">
