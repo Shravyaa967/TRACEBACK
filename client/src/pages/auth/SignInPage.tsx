@@ -110,9 +110,15 @@ export default function SignInPage() {
           </div>
         </div>
 
-        <p className="mt-4 text-center text-xs text-haze-500">
-          Reports stay public, your contact details never are.
-        </p>
+          <p className="mt-4 text-center text-xs text-haze-500">
+            In a hurry?{' '}
+            <Link to="/quick-report" className="font-medium text-signal-600 hover:text-signal-700">
+              Report an item in 30 seconds — no account needed
+            </Link>
+          </p>
+          <p className="mt-2 text-center text-xs text-haze-500">
+            Reports stay public, your contact details never are.
+          </p>
       </div>
     </div>
   );

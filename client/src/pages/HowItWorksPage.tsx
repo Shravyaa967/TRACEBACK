@@ -492,7 +492,7 @@ export default function HowItWorksPage() {
                 <Button variant="signal" to="/browse">
                   Browse reports
                 </Button>
-                <Button to="/report/found" className="!bg-white !text-ink-950 hover:!bg-haze-100">
+                <Button to="/quick-report" className="!bg-white !text-ink-950 hover:!bg-haze-100">
                   Report a found item
                 </Button>
               </div>

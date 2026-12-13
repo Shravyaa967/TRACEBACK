@@ -431,8 +431,16 @@ export default function ReportDetailPage() {
             <div className="mt-3 flex items-center gap-3">
               <Avatar name={report.owner.displayName} size={40} />
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink-900">
+                <p className="flex flex-wrap items-center gap-2 truncate text-sm font-semibold text-ink-900">
                   {report.owner.displayName}
+                  {report.isGuest ? (
+                    <span
+                      className="rounded-full bg-haze-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-haze-600"
+                      title="Filed without an account — the reporter's identity has not been verified."
+                    >
+                      Unverified reporter
+                    </span>
+                  ) : null}
                 </p>
                 {report.owner.reputationGrade ? (
                   <p className="text-xs text-haze-500">

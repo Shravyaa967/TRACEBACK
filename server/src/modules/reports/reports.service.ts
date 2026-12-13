@@ -1,12 +1,16 @@
+import { randomBytes, randomUUID } from 'node:crypto';
 import { query, queryOne, withTransaction } from '../../db/pool.js';
 import { badRequest, conflict, forbidden, notFound, unauthorized } from '../../lib/errors.js';
-import { publicId as newPublicId, hashAnswer } from '../../lib/crypto.js';
+import { publicId as newPublicId, hashAnswer, hashPassword, hashToken, randomToken } from '../../lib/crypto.js';
 import { writeAudit } from '../../lib/audit.js';
+import { sendMail } from '../../lib/mailer.js';
+import { logger } from '../../lib/logger.js';
 import { env } from '../../config/env.js';
 import { allowedNext, applyTransition, type ReportStatus } from './lifecycle.js';
 import { findDuplicates, type DuplicateCandidate } from './duplicates.js';
 import { MAX_IMAGES_PER_REPORT, processImage, removeStoredFile } from './images.js';
 import type {
+  CreateGuestReportInput,
   CreateReportInput,
   CreateSignalsInput,
   ListReportsQuery,
@@ -55,6 +59,7 @@ interface ReportRow {
   owner_name: string;
   owner_reputation: number;
   owner_grade: string;
+  owner_is_guest: boolean;
 }
 
 interface ImageRow {
@@ -74,7 +79,8 @@ const REPORT_SELECT = `
          r.status, r.is_public, r.expired_at, r.view_count, r.claim_count,
          r.created_at, r.updated_at, r.archived_at, r.recovered_at,
          u.display_name AS owner_name,
-         u.reputation AS owner_reputation, u.reputation_grade AS owner_grade
+         u.reputation AS owner_reputation, u.reputation_grade AS owner_grade,
+         u.is_guest AS owner_is_guest
     FROM item_reports r
     JOIN users u ON u.id = r.owner_user_id
     LEFT JOIN categories c ON c.id = r.category_id`;
@@ -123,6 +129,8 @@ export interface ReportView {
   hasSecretSignals: boolean;
   saved: boolean;
   isOwner: boolean;
+  /** Filed without an account — shown publicly as an "unverified reporter" flag. */
+  isGuest: boolean;
   allowedNext?: ReportStatus[];
 }
 
@@ -206,6 +214,8 @@ function toReportView(
     hasSecretSignals: extras.hasSecretSignals,
     saved: extras.saved,
     isOwner,
+    /** True when the report was filed without an account (guest, CHG-012). */
+    isGuest: row.owner_is_guest,
   };
 
   if (isOwner || privileged) view.allowedNext = allowedNext(row.status);
@@ -550,6 +560,185 @@ export async function createReport(
   }
 
   return viewOne(row, { viewerId: actorId, role: actorRole });
+}
+
+/* ── Guest reporting — file a report without an account (CHG-012) ───────── */
+
+export interface CreateGuestResult {
+  report: ReportView;
+  /** Displayed exactly once; only its HMAC is ever stored. */
+  recoveryCode: string;
+}
+
+/**
+ * Create a report with no account behind it.
+ *
+ * The report is owned by a hidden shadow user so every existing ownership,
+ * claim, matching and audit path keeps working unchanged. The shadow user can
+ * never log in (random unusable password, non-routable `.invalid` email) and
+ * is publicly displayed as "Anonymous finder". The report goes live
+ * immediately — moderators can still hide it through the normal tools.
+ */
+export async function createGuestReport(input: CreateGuestReportInput): Promise<CreateGuestResult> {
+  const [category, place] = await Promise.all([resolveCategory(input.categorySlug), resolvePlace(input.placeId)]);
+  const placeLabel = place.name ?? input.placeLabel;
+  const publicId = newPublicId('rep');
+  const occurredAt = input.occurredAt ?? new Date().toISOString();
+  const searchText = buildSearchText({
+    title: input.title,
+    description: input.description,
+    color: input.color,
+    brand: input.brand,
+    distinctive: input.distinctive,
+    placeLabel,
+  });
+
+  // 72 bits of entropy, shown once. The DB stores only an HMAC of it.
+  const recoveryCode = `trc_${randomBytes(9).toString('base64url')}`;
+  const shadowEmail = `guest-${randomUUID()}@traceback.invalid`;
+  const shadowHash = await hashPassword(randomToken(24));
+
+  const created = await withTransaction(async (client) => {
+    const user = await client.query<{ id: string }>(
+      `INSERT INTO users (email, email_normalized, password_hash, display_name, role, status, is_guest)
+       VALUES ($1, $2, $3, 'Anonymous finder', 'user', 'active', TRUE)
+       RETURNING id`,
+      [shadowEmail, shadowEmail.toLowerCase(), shadowHash],
+    );
+    const report = await client.query<{ id: string }>(
+      `INSERT INTO item_reports
+         (public_id, owner_user_id, type, title, description,
+          category_id, category_slug, color, brand, distinctive,
+          place_id, place_label, latitude, longitude, location_precision,
+          occurred_at, occurred_precision, status, is_public, search_text)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'DRAFT',TRUE,$18)
+       RETURNING id`,
+      [
+        publicId,
+        user.rows[0]!.id,
+        input.type,
+        input.title,
+        input.description,
+        category.id,
+        category.slug,
+        input.color ?? null,
+        input.brand ?? null,
+        input.distinctive ?? null,
+        place.id,
+        placeLabel,
+        place.lat,
+        place.lng,
+        input.locationPrecision,
+        occurredAt,
+        input.occurredPrecision,
+        searchText,
+      ],
+    );
+    await client.query(
+      `INSERT INTO guest_reporters (report_id, user_id, contact_email, recovery_code_hash)
+       VALUES ($1, $2, $3, $4)`,
+      [report.rows[0]!.id, user.rows[0]!.id, input.contactEmail ?? null, hashToken(recoveryCode)],
+    );
+    return { reportId: report.rows[0]!.id, userId: user.rows[0]!.id };
+  });
+
+  await writeAudit({
+    action: 'report.created',
+    actorId: created.userId,
+    actorRole: 'user',
+    entityType: 'report',
+    entityId: created.reportId,
+    metadata: { publicId, type: input.type, guest: true },
+  });
+
+  let row = await loadRow(publicId);
+  await applyTransition({
+    reportId: row.id,
+    to: 'ACTIVE',
+    actorId: created.userId,
+    actorRole: 'user',
+    reason: 'Published at creation (guest report).',
+  });
+  await query(
+    `UPDATE item_reports SET expired_at = COALESCE(expired_at, now() + make_interval(days => $2::int)) WHERE id = $1`,
+    [row.id, env.REPORT_EXPIRY_DAYS],
+  );
+  row = await loadRow(publicId);
+  await triggerMatching(row.id, created.userId);
+
+  if (input.contactEmail) {
+    // Best-effort backup: the code is on screen right now, this email exists
+    // so a closed tab does not strand the reporter.
+    try {
+      await sendMail({
+        to: input.contactEmail,
+        subject: 'Your TraceBack recovery code',
+        text:
+          `You reported "${input.title}" on TraceBack.\n\n` +
+          `Recovery code: ${recoveryCode}\n\n` +
+          `Enter it at ${env.CLIENT_URL}/track any time to see claims and manage this report. ` +
+          `Without the code nobody — not even TraceBack — can link this report to you.\n\n` +
+          `Report: ${env.CLIENT_URL}/reports/${publicId}`,
+      });
+    } catch (err) {
+      logger.error('guest recovery email failed', {
+        message: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+
+  return { report: await viewOne(row, { viewerId: created.userId, role: 'user' }), recoveryCode };
+}
+
+async function findGuestByCode(
+  code: string,
+): Promise<{ report_id: string; user_id: string; public_id: string } | null> {
+  return queryOne(
+    `SELECT gr.report_id, gr.user_id, r.public_id
+       FROM guest_reporters gr
+       JOIN item_reports r ON r.id = gr.report_id
+      WHERE gr.recovery_code_hash = $1`,
+    [hashToken(code)],
+  );
+}
+
+/** Status check for a report filed without an account — no login, only the code. */
+export async function recoverGuestReport(code: string): Promise<{ report: ReportView }> {
+  const guest = await findGuestByCode(code);
+  if (!guest) throw unauthorized('That recovery code does not match any report.');
+  const row = await loadRow(guest.public_id);
+  return { report: await viewOne(row, { viewerId: guest.user_id, role: 'user' }) };
+}
+
+export interface GuestSessionIdentity {
+  user: { id: string; email: string; displayName: string };
+  report: { id: string; publicId: string };
+}
+
+/**
+ * Exchange a recovery code for the identity + report scope the router needs to
+ * mint a guest session token. The code itself is never stored or logged.
+ */
+export async function authenticateGuest(code: string): Promise<{
+  session: GuestSessionIdentity;
+  report: ReportView;
+}> {
+  const guest = await findGuestByCode(code);
+  const user = guest
+    ? await queryOne<{ id: string; email: string; display_name: string }>(
+        'SELECT id, email, display_name FROM users WHERE id = $1 AND is_guest = TRUE',
+        [guest.user_id],
+      )
+    : null;
+  if (!guest || !user) throw unauthorized('That recovery code does not match any report.');
+  const row = await loadRow(guest.public_id);
+  return {
+    session: {
+      user: { id: user.id, email: user.email, displayName: user.display_name },
+      report: { id: guest.report_id, publicId: guest.public_id },
+    },
+    report: await viewOne(row, { viewerId: user.id, role: 'user' }),
+  };
 }
 
 export async function updateReport(

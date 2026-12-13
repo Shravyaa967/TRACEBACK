@@ -27,6 +27,11 @@ const occurredAt = z
     message: 'The date it happened cannot be in the future.',
   });
 
+const categorySlugField = z
+  .string()
+  .trim()
+  .regex(/^[a-z0-9-]{2,40}$/, 'Choose a category from the list.');
+
 /** Coerce a query-string boolean (`true`, `1`, `yes`) or reject it. */
 const boolish = z
   .union([z.boolean(), z.string()])
@@ -45,11 +50,7 @@ export const createReportSchema = z.object({
   occurredAt,
   occurredPrecision: z.enum(['minute', 'hour', 'day', 'range']),
   locationPrecision: z.enum(['exact', 'approx', 'none']),
-  categorySlug: z
-    .string()
-    .trim()
-    .regex(/^[a-z0-9-]{2,40}$/, 'Choose a category from the list.')
-    .optional(),
+  categorySlug: categorySlugField.optional(),
   color: z.string().trim().max(60).optional(),
   brand: z.string().trim().max(80).optional(),
   distinctive: z.string().trim().max(300).optional(),
@@ -57,6 +58,49 @@ export const createReportSchema = z.object({
 });
 
 export type CreateReportInput = z.infer<typeof createReportSchema>;
+
+/* ── Guest reporting (CHG-012) ──────────────────────────────────────────── */
+
+/**
+ * The 30-second, no-account form: same core fields as the wizard, with fast
+ * defaults so the reporter only answers what actually matters. `contactEmail`
+ * is optional and never exposed through any API — it exists solely to email
+ * claim notifications and a copy of the recovery code.
+ */
+export const createGuestReportSchema = z.object({
+  type: z.enum(['lost', 'found']).default('found'),
+  title,
+  description,
+  placeId: z.string().trim().uuid().optional(),
+  placeLabel: z
+    .string()
+    .trim()
+    .min(2, 'Say where this happened.')
+    .max(160, 'Keep the place name under 160 characters.'),
+  occurredAt: occurredAt.optional(),
+  occurredPrecision: z.enum(['minute', 'hour', 'day', 'range']).default('day'),
+  locationPrecision: z.enum(['exact', 'approx', 'none']).default('approx'),
+  categorySlug: categorySlugField.optional(),
+  color: z.string().trim().max(60).optional(),
+  brand: z.string().trim().max(80).optional(),
+  distinctive: z.string().trim().max(300).optional(),
+  contactEmail: z
+    .union([z.string().trim().email('Enter a valid email address or leave this blank.'), z.literal('')])
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined)),
+});
+
+export type CreateGuestReportInput = z.infer<typeof createGuestReportSchema>;
+
+export const guestCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(8, 'Enter the recovery code from your report.')
+    .max(80),
+});
+
+export type GuestCodeInput = z.infer<typeof guestCodeSchema>;
 
 /** PATCH accepts the same fields, all optional — but never `type` or `placeId` swap semantics silently. */
 export const updateReportSchema = createReportSchema

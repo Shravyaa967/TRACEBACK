@@ -56,6 +56,8 @@ interface RequestOptions {
   retryOn401?: boolean;
   /** Send a multipart FormData body instead of JSON. */
   formData?: FormData;
+  /** Extra request headers — used for the guest Bearer token (CHG-012). */
+  headers?: Record<string, string>;
 }
 
 const BASE = (import.meta.env['VITE_API_URL'] as string | undefined) ?? '';
@@ -101,7 +103,7 @@ async function attemptRefresh(): Promise<boolean> {
 export async function request<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, query, signal, retryOn401 = true } = options;
 
-  const headers: Record<string, string> = { 'X-Requested-With': 'traceback' };
+  const headers: Record<string, string> = { 'X-Requested-With': 'traceback', ...options.headers };
   let payload: BodyInit | undefined;
 
   if (options.formData) {

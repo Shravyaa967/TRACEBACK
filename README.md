@@ -107,7 +107,7 @@ Eight systems that a typical lost & found app does not have:
 Visitor → user → moderator → admin role ladder · JWT sessions in httpOnly cookies with **rotating refresh tokens** · CSRF defence via a required `X-Requested-With` header · email verification, password reset, session management · server-side authorization on **every** route (never button-hiding).
 
 **Reporting**
-Guided lost/found wizard (structured questions, beginner-friendly) · draft → active lifecycle · photos resized to WebP with **perceptual hashes** (aHash/dHash) and dominant-colour extraction via `sharp` · category, place, time and location precision.
+Guided lost/found wizard (structured questions, beginner-friendly) · **report in ~30 seconds with no account** (one-time recovery code, guest reports flagged as unverified) · draft → active lifecycle · photos resized to WebP with **perceptual hashes** (aHash/dHash) and dominant-colour extraction via `sharp` · category, place, time and location precision.
 
 **Search & discovery**
 Ranked full-text search · filters (category, place, date, status, sort, pagination) · suggestions · public browse for signed-out visitors · **recovery heatmap**.
@@ -384,6 +384,7 @@ REST under `/api/v1`, JSON errors with stable machine-readable codes, cookie-bas
 | Auth & profile | register, verify email, login, refresh, logout, sessions, password reset |
 | Taxonomy | categories, places |
 | Reports | CRUD, lifecycle transitions, images, duplicates, status history |
+| Guest reporting | file a report without an account, recover by one-time code, report-scoped session |
 | Matching | suggestions, explainable scores, dismiss / feedback |
 | Claims | submit, review, secret-signal challenge, disputes, decisions |
 | Handover | create code, confirm (both parties), complete, expire |

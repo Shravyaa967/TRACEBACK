@@ -98,6 +98,8 @@ export interface Report {
   hasSecretSignals: boolean;
   saved: boolean;
   isOwner: boolean;
+  /** Filed without an account — displayed with an "unverified reporter" flag. */
+  isGuest?: boolean;
   allowedNext?: ReportStatus[];
 }
 

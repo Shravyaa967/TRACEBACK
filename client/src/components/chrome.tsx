@@ -6,7 +6,7 @@ import { Avatar, Button } from '@/components/ui';
 const NAV = [
   { to: '/browse', label: 'Browse' },
   { to: '/how-it-works', label: 'How it works' },
-  { to: '/report/found', label: 'Report found' },
+  { to: '/quick-report', label: 'Report found' },
 ];
 
 export function Logo({ className = 'h-8 w-8' }: { className?: string }) {
@@ -135,7 +135,7 @@ export function SiteFooter() {
           links={[
             { to: '/browse', label: 'Browse reports' },
             { to: '/report/lost', label: 'Report a lost item' },
-            { to: '/report/found', label: 'Report a found item' },
+            { to: '/quick-report', label: 'Report a found item' },
             { to: '/how-it-works', label: 'How it works' },
           ]}
         />

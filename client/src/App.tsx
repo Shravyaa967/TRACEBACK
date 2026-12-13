@@ -21,6 +21,8 @@ const TermsPage = lazy(() => import('@/pages/legal/TermsPage'));
 const ContactPage = lazy(() => import('@/pages/legal/ContactPage'));
 const FaqPage = lazy(() => import('@/pages/legal/FaqPage'));
 const QrLandingPage = lazy(() => import('@/pages/QrLandingPage'));
+const GuestReportPage = lazy(() => import('@/pages/GuestReportPage'));
+const TrackPage = lazy(() => import('@/pages/TrackPage'));
 
 /* ── Authenticated pages ──────────────────────────────────────────────── */
 const AppLayout = lazy(() => import('@/layouts/AppLayout').then((m) => ({ default: m.AppLayout })));
@@ -120,6 +122,26 @@ export default function App() {
                   <Page>
                     <PublicShell>
                       <BrowsePage />
+                    </PublicShell>
+                  </Page>
+                }
+              />
+              <Route
+                path="/quick-report"
+                element={
+                  <Page>
+                    <PublicShell>
+                      <GuestReportPage />
+                    </PublicShell>
+                  </Page>
+                }
+              />
+              <Route
+                path="/track"
+                element={
+                  <Page>
+                    <PublicShell>
+                      <TrackPage />
                     </PublicShell>
                   </Page>
                 }

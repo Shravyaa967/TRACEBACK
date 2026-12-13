@@ -15,7 +15,9 @@ import { publicId as newPublicId, verifyAnswer } from '../../lib/crypto.js';
 import { buildPagination, clampLimit, clampPage, offset } from '../../lib/pagination.js';
 import { gradeFor } from '../auth/auth.service.js';
 import { notify, notifyMany } from '../notifications/notify.js';
+import { notifyGuestReporter } from '../reports/guestNotify.js';
 import { applyTransition, canTransition, type ReportStatus } from '../reports/lifecycle.js';
+import { env } from '../../config/env.js';
 import {
   allowedClaimNextFor,
   applyClaimTransition,
@@ -410,6 +412,19 @@ export async function createClaim(actorId: string, input: CreateClaimInput): Pro
     entityId: claimId,
     metadata: { reportPublicId: report.public_id, riskScore: risk.score },
   });
+
+  // Guest reporters (CHG-012) have no dashboard to see this — email them so a
+  // claim against a report filed without an account never dead-ends. No-op for
+  // reports that have a registered owner (or a guest who left no address).
+  await notifyGuestReporter(
+    report.id,
+    `Someone claims "${report.title}"`,
+    `A claim was filed against the report you filed on TraceBack without an account.\n\n` +
+      `Report: ${env.CLIENT_URL}/reports/${report.public_id}\n\n` +
+      `Go to ${env.CLIENT_URL}/track and enter your recovery code to review the claim ` +
+      `(approve, reject, or message the claimant). If you no longer have the code, ` +
+      `nobody — not even TraceBack — can link this report to you.`,
+  );
 
   return getClaimView(publicId, actorId);
 }

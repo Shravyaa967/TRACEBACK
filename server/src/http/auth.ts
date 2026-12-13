@@ -20,6 +20,11 @@ declare global {
     interface Request {
       user?: AuthUser;
       sessionId?: string;
+      /** Set when the identity came from the guest cookie (CHG-012). */
+      isGuest?: boolean;
+      /** Report UUID + public id the guest session is scoped to. */
+      guestReportId?: string;
+      guestReportPublicId?: string;
     }
   }
 }
@@ -36,6 +41,14 @@ export interface AccessTokenPayload {
   sid: string;
 }
 
+/** Access-token payload for a guest (no-account) session, scoped to one report. */
+export interface GuestTokenPayload extends AccessTokenPayload {
+  /** Report UUID the guest owns. */
+  gr: string;
+  /** Report public id — lets the guard match `:publicId` routes with no DB hit. */
+  grp: string;
+}
+
 export function signAccessToken(user: AuthUser, sessionId: string): string {
   const payload: AccessTokenPayload = {
     sub: user.id,
@@ -47,6 +60,31 @@ export function signAccessToken(user: AuthUser, sessionId: string): string {
   };
   return jwt.sign(payload, env.JWT_SECRET, {
     expiresIn: env.ACCESS_TOKEN_TTL as jwt.SignOptions['expiresIn'],
+    issuer: 'traceback',
+    audience: 'traceback-web',
+  });
+}
+
+/** A guest session lives for 7 days — long enough to follow a claim, short enough to expire. */
+export const GUEST_TOKEN_TTL = '7d';
+
+export function signGuestToken(
+  user: AuthUser,
+  sessionId: string,
+  report: { id: string; publicId: string },
+): string {
+  const payload: GuestTokenPayload = {
+    sub: user.id,
+    role: user.role,
+    email: user.email,
+    name: user.displayName,
+    ver: 1,
+    sid: sessionId,
+    gr: report.id,
+    grp: report.publicId,
+  };
+  return jwt.sign(payload, env.JWT_SECRET, {
+    expiresIn: GUEST_TOKEN_TTL as jwt.SignOptions['expiresIn'],
     issuer: 'traceback',
     audience: 'traceback-web',
   });
@@ -67,7 +105,7 @@ export const attachUser: RequestHandler = (req: Request, _res: Response, next: N
   const token = header?.startsWith('Bearer ') ? header.slice(7) : req.cookies?.[ACCESS_COOKIE] as string | undefined;
   if (!token) return next();
   try {
-    const payload = verifyAccessToken(token);
+    const payload = verifyAccessToken(token) as GuestTokenPayload;
     req.user = {
       id: payload.sub,
       email: payload.email,
@@ -76,6 +114,13 @@ export const attachUser: RequestHandler = (req: Request, _res: Response, next: N
       emailVerified: true,
     };
     req.sessionId = payload.sid;
+    // Guest sessions (CHG-012): a report-scoped identity minted from a
+    // recovery code. `guestGuard` denies everything outside its allowlist.
+    if (payload.gr && payload.grp) {
+      req.isGuest = true;
+      req.guestReportId = payload.gr;
+      req.guestReportPublicId = payload.grp;
+    }
   } catch {
     /* expired/invalid token — treat as anonymous */
   }

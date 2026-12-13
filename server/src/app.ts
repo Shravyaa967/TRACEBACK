@@ -9,9 +9,10 @@ import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { attachUser } from './http/auth.js';
 import { errorHandler, notFoundHandler } from './http/http.js';
-import { generalLimiter, requireClientHeader } from './http/guards.js';
+import { generalLimiter, guestGuard, requireClientHeader } from './http/guards.js';
 import { authRouter, profileRouter } from './modules/auth/auth.router.js';
 import { taxonomyRouter } from './modules/taxonomy/taxonomy.router.js';
+import { guestRouter } from './modules/reports/guest.router.js';
 import { reportsRouter } from './modules/reports/reports.router.js';
 import { uploadsRouter } from './modules/reports/uploads.js';
 import { searchRouter } from './modules/search/search.router.js';
@@ -95,12 +96,16 @@ export function createApp(): Express {
   app.use(requireClientHeader);
   app.use(generalLimiter);
   app.use(attachUser);
+  // Guest sessions (CHG-012) are confined to their allowlist before any
+  // feature router runs; real sessions pass straight through.
+  app.use(guestGuard);
 
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/profile', profileRouter);
 
   // Feature routers (see docs/CONTRACT.md). Each declares its own sub-paths.
   app.use('/api/v1', taxonomyRouter);
+  app.use('/api/v1', guestRouter);
   app.use('/api/v1', reportsRouter);
   app.use('/api/v1', searchRouter);
   app.use('/api/v1', matchingRouter);

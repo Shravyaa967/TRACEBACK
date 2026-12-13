@@ -157,10 +157,10 @@ export default function LandingPage() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-3">
-              <Button variant="signal" to="/report/found" size="md">
+              <Button variant="signal" to="/quick-report" size="md">
                 I found something <ArrowRight size={16} />
               </Button>
-              <Button variant="primary" to="/report/lost">
+              <Button variant="primary" to="/quick-report?type=lost">
                 I lost something
               </Button>
               <Button to="/browse">Browse reports</Button>
@@ -383,7 +383,7 @@ export default function LandingPage() {
               <Button variant="signal" to="/register">
                 Create a free account
               </Button>
-              <Button to="/report/found" className="!bg-white !text-ink-950 hover:!bg-haze-100">
+              <Button to="/quick-report" className="!bg-white !text-ink-950 hover:!bg-haze-100">
                 Report a found item
               </Button>
             </div>

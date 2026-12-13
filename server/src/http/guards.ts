@@ -56,3 +56,50 @@ export const requireClientHeader: RequestHandler = (req: Request, _res: Response
   if (req.path.startsWith('/health')) return next();
   return next(forbidden('Missing client header. Requests must come from the TraceBack app.'));
 };
+
+/**
+ * Guest-session guard (CHG-012).
+ *
+ * A guest token resolves to a real (shadow) user id, so ownership checks inside
+ * each service already confine it to the report it filed. This allowlist is the
+ * second layer: it denies every account-level route (creating more reports,
+ * profile edits, admin, QR tags, …) by default, so a leaked guest token can
+ * never act as a full account.
+ */
+const GUEST_ALLOW: Array<{ method: string; pattern: RegExp }> = [
+  { method: 'GET', pattern: /^\/api\/v1\/reports$/ },
+  { method: 'GET', pattern: /^\/api\/v1\/reports\/[^/]+$/ },
+  { method: 'GET', pattern: /^\/api\/v1\/reports\/[^/]+\/history$/ },
+  { method: 'PATCH', pattern: /^\/api\/v1\/reports\/[^/]+$/ },
+  { method: 'POST', pattern: /^\/api\/v1\/reports\/[^/]+\/status$/ },
+  { method: 'POST', pattern: /^\/api\/v1\/reports\/[^/]+\/publish$/ },
+  { method: 'GET', pattern: /^\/api\/v1\/reports\/[^/]+\/signals$/ },
+  { method: 'POST', pattern: /^\/api\/v1\/reports\/[^/]+\/signals$/ },
+  { method: 'DELETE', pattern: /^\/api\/v1\/reports\/[^/]+\/signals\/[^/]+$/ },
+  { method: 'POST', pattern: /^\/api\/v1\/reports\/[^/]+\/images$/ },
+  { method: 'DELETE', pattern: /^\/api\/v1\/reports\/[^/]+\/images\/[^/]+$/ },
+  { method: 'GET', pattern: /^\/api\/v1\/claims$/ },
+  { method: 'GET', pattern: /^\/api\/v1\/claims\/[^/]+$/ },
+  { method: 'POST', pattern: /^\/api\/v1\/claims\/[^/]+\/decision$/ },
+  { method: 'POST', pattern: /^\/api\/v1\/claims\/[^/]+\/dispute$/ },
+  { method: 'GET', pattern: /^\/api\/v1\/claims\/[^/]+\/challenge\/attempts$/ },
+  { method: 'GET', pattern: /^\/api\/v1\/conversations$/ },
+  { method: 'GET', pattern: /^\/api\/v1\/conversations\/[^/]+\/messages$/ },
+  { method: 'POST', pattern: /^\/api\/v1\/conversations\/[^/]+\/messages$/ },
+  { method: 'POST', pattern: /^\/api\/v1\/conversations\/[^/]+\/read$/ },
+  { method: 'GET', pattern: /^\/api\/v1\/notifications/ },
+  { method: 'GET', pattern: /^\/api\/v1\/auth\/me$/ },
+  { method: 'GET', pattern: /^\/api\/v1\/categories/ },
+  { method: 'GET', pattern: /^\/api\/v1\/places/ },
+  { method: 'GET', pattern: /^\/api\/v1\/taxonomy/ },
+  { method: 'GET', pattern: /^\/api\/v1\/search/ },
+];
+
+export const guestGuard: RequestHandler = (req: Request, _res: Response, next: NextFunction) => {
+  if (!req.isGuest) return next();
+  const allowed = GUEST_ALLOW.some((rule) => rule.method === req.method && rule.pattern.test(req.path));
+  if (!allowed) {
+    return next(forbidden('This session only manages the report it was created for.'));
+  }
+  next();
+};

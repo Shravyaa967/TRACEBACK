@@ -431,7 +431,7 @@ export default function BrowsePage() {
             bar to share exactly what you are seeing.
           </p>
         </div>
-        <Button variant="signal" to="/report/found">
+        <Button variant="signal" to="/quick-report">
           Report a found item
         </Button>
       </div>

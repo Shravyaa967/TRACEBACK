@@ -111,6 +111,19 @@ Anonymous viewers get rounded coordinates and no precise location.
 | GET | `/reports/:publicId/signals` | auth(own\|admin) | `200 { signals }` — **metadata only, never answers** |
 | DELETE | `/reports/:publicId/signals/:signalId` | auth(own) | `200 { signals }` |
 
+### 3.4 Guest reporting — file a report with no account (CHG-012)
+
+| Method | Path | Auth | Success |
+|---|---|---|---|
+| POST | `/reports/guest` | public, writeLimiter | `201 { report, recoveryCode }` — report goes live `ACTIVE` immediately; owner is a hidden shadow user ("Anonymous finder", `isGuest: true`) |
+| POST | `/reports/guest/recover` | public, authLimiter | `200 { report }` body `{ code }` — status check without login; wrong code → `401` |
+| POST | `/guest/session` | public, authLimiter | `201 { token, report }` body `{ code }` — 7-day report-scoped Bearer token (never a cookie) |
+
+* **Recovery code** (`trc_…`, 72 bits) is shown once; only its HMAC is stored. Keep it — it is the only way to manage the report later.
+* **`contactEmail`** (optional, on create) is stored privately and **never returned by any API**; it is used only to email the recovery-code copy and claim notifications.
+* The Bearer token is confined by `guestGuard` to an allowlist of routes scoped to that one report — creating more reports, profile and admin routes return `403`.
+* Public `report` payloads include `isGuest: boolean` so the UI can flag unverified reporters.
+
 ---
 
 ## 4. Matching

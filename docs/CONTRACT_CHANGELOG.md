@@ -303,3 +303,65 @@ manual refresh. This adds a live channel without changing any existing route.
 
 No existing endpoint, payload or auth rule changed; `docs/API.md` and the
 README limitations section are updated to match.
+
+---
+
+## 2026-12-12 — CHG-012 · Guest reporting (file a report without an account)
+
+**Raised by:** product feedback ("report without login") · **Resolved by:** lead · **Applies to:** Agent A and the client
+
+A finder standing over a found item will not stop to register. The report had
+to be fileable in ~30 seconds with no account, without weakening any
+ownership, claim, matching or audit guarantee.
+
+**Resolution:**
+
+1. New section **CONTRACT §2.15** documents three endpoints in
+   `src/modules/reports/guest.router.ts`:
+   ```
+   POST /reports/guest          writeLimiter → { report, recoveryCode }   (201)
+   POST /reports/guest/recover  authLimiter  → { report }    (code → status, no login)
+   POST /guest/session          authLimiter  → { token, report }  (201, code → Bearer)
+   ```
+
+2. **Shadow user, not a parallel ownership model** (migration
+   `002_guest_reporting.sql`): the report is owned by a hidden `users` row with
+   `is_guest = true`, a random unusable bcrypt password and an email at the
+   reserved `.invalid` TLD (non-routable by definition), displayed publicly as
+   "Anonymous finder". Every existing ownership, claim, matching and audit path
+   therefore works unchanged; the view adds `report.isGuest` so the UI can flag
+   the reporter as unverified.
+
+3. **Recovery code is the credential**: `trc_` + 72-bit base64url, shown once.
+   Only `HMAC(code)` is stored (`guest_reporters.recovery_code_hash`); the raw
+   code never touches the database or logs. Wrong code → `401`.
+
+4. **Contact email is opt-in and never serialised** (`guest_reporters.contact_email`).
+   It exists for exactly two best-effort emails: a copy of the recovery code at
+   filing time, and a claim notification (`guestNotify.ts`) — a guest has no
+   dashboard, so without the email a claim against their report would dead-end.
+   Delivery failure is logged and never fails the calling flow.
+
+5. **Bearer token, not a cookie** (`signGuestToken`, 7-day TTL, claims `gr` +
+   `grp`): returned in the response body, kept in `sessionStorage`, sent as
+   `Authorization: Bearer`. It can never collide with — or be overridden by —
+   the signed-in account's session cookie.
+
+6. **`guestGuard`** (`src/http/guards.ts`): a default-deny allowlist applied
+   after `attachUser` and before every router. It denies account-level routes
+   (creating more reports, profile, admin, QR, …) with `403` even though the
+   token resolves to a real user id; ownership checks inside each service remain
+   the second, independent layer.
+
+7. Client: `/quick-report` (public CTA target) and `/track` (code entry → the
+   guest's report, claims, approve/reject with reason). Signed-in users hitting
+   `/quick-report` are redirected to the full wizard. The public report card and
+   detail page show an "Unverified reporter" badge when `isGuest` is true.
+
+8. Tests: `src/modules/reports/guest.test.ts` covers filing, HMAC-at-rest,
+   validation, public flagging, wrong/right code recovery, the token's scope
+   boundaries (own report yes; create/admin/foreign-report no) and the claim →
+   guest-email path including the no-address no-op.
+
+No existing endpoint or payload changed; `report` gains the additive
+`isGuest: boolean` field only.

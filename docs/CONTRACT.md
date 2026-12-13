@@ -129,7 +129,8 @@ GET    /reports/:publicId/history  auth(own|admin) → { history }
   owner: { displayName, reputation, reputationGrade },  // `id` (the UUID) only for the owner/staff
   images: [{ id, publicUrl, isPrimary, dominantColor }],
   claimCount, viewCount, hasSecretSignals: boolean,
-  saved: boolean, isOwner: boolean
+  saved: boolean, isOwner: boolean,
+  isGuest: boolean   // filed without an account (CHG-012) — shown as "unverified reporter"
 }
 ```
 **Never** return `secret_signals.answer_hash`, raw `owner_user_id` email, or precise
@@ -288,6 +289,39 @@ only reaches the instance that handled the write (README limitation). `publish()
 throws into the caller — a broken stream degrades to the pre-realtime refetch-on-focus
 behaviour. `message` events are published by `sendMessage`; `notification` events by
 `notify()`.
+
+### 2.15 Guest reporting (no account) — `src/modules/reports/guest.router.ts` → `guestRouter` ✅ DONE
+
+Added by CHG-012 (`docs/CONTRACT_CHANGELOG.md`). File and manage a report without
+registering; the recovery code is the only credential.
+
+```
+POST   /reports/guest             writeLimiter → { report, recoveryCode }   (201)
+        body: type? (default 'found'), title, description, placeLabel,
+              placeId?, occurredAt?, occurredPrecision? (default 'day'),
+              locationPrecision? (default 'approx'), categorySlug?,
+              color?, brand?, distinctive?, contactEmail?
+        → report is created ACTIVE immediately; owner is a hidden shadow user
+          (display name "Anonymous finder", isGuest: true)
+POST   /reports/guest/recover     authLimiter  → { report }   (code → status check, no login)
+POST   /guest/session             authLimiter  → { token, report }   (201, code → Bearer token)
+```
+
+Rules (all enforced server-side):
+* **Recovery code**: `trc_` + 72-bit base64url, displayed exactly once. Only its HMAC is
+  stored (`guest_reporters.recovery_code_hash`). Wrong code → `401 UNAUTHENTICATED`.
+* **Contact email** (`contactEmail`, optional): stored in `guest_reporters` and **never
+  serialised by any endpoint**. Used only to email the recovery-code copy and claim
+  notifications (`guestNotify.ts`, best-effort — delivery failure never fails the flow).
+* **Session token**: a JWT (7-day TTL) with `gr` (report UUID) + `grp` (public id) claims,
+  returned in the body — **never a cookie** — so it cannot collide with a real account
+  session. The client sends it as `Authorization: Bearer`.
+* **`guestGuard`** (`src/http/guards.ts`): default-deny allowlist applied to every guest
+  token. Account-level routes (creating reports, profile, admin, QR, …) are denied with
+  `403 FORBIDDEN` even when ownership checks would pass; resource ownership is still
+  enforced inside each service on top of this.
+* The shadow user can never log in: random unusable bcrypt password, email at the
+  reserved `.invalid` TLD. Migration: `server/migrations/002_guest_reporting.sql`.
 
 ---
 
